@@ -26,6 +26,12 @@
   section:last-of-type { border-bottom:1px solid var(--line); }
   .meta { color:var(--muted); font-size:14px; margin-bottom:10px; }
   .links { font-size:15px; display:flex; gap:18px; }
+  .feat { margin:0 0 14px; padding-left:20px; }
+  .feat li { margin-bottom:6px; }
+  .feat b { font-weight:600; }
+  .note { color:var(--muted); font-size:15px; }
+  .btn { display:inline-block; margin-top:6px; padding:9px 16px; border:1px solid var(--accent); border-radius:6px; font-weight:600; }
+  .btn:hover { background:var(--accent); color:var(--bg); text-decoration:none; }
   footer { margin-top:56px; font-size:14px; color:var(--muted); }
 </style>
 </head>
@@ -42,8 +48,17 @@
   <section id="spectra-lab">
     <h2>SPECTRA-LAB</h2>
     <div class="meta">Browser · In progress</div>
-    <p>A DWDM network simulator with metro and long-haul networks. Look inside the chassis, cut fibers, fail cards, and troubleshoot from the alarms.</p>
-    <div class="links"><a href="/spectra-lab">Launch</a></div>
+    <p>A DWDM network simulator for practicing the kind of troubleshooting you can't safely do on a live network. It models a carrier with five mainland metros and an island, the long-haul fiber between them, two subsea cables, in-line amplifier huts and customer sites.</p>
+    <p>What you can do:</p>
+    <ul class="feat">
+      <li><b>Sandbox:</b> cut fiber, fail cards and optics, and watch the alarms and protection switching play out.</li>
+      <li><b>Drills:</b> get a fault and find it from the alarms, NOC-style.</li>
+      <li><b>Live shift:</b> work a running network as problems come in.</li>
+      <li><b>Design:</b> build wavelengths at 10G to 400G, on a single path or a diverse one.</li>
+      <li>Open any site to look inside the chassis, check optical power and OSNR, or use the craft console (RTRV-ALM, RTRV-PM and more).</li>
+    </ul>
+    <p class="note">Runs in the browser with WebGPU. Works best in a current Chrome or Edge on a desktop or laptop. There's a phone layout too.</p>
+    <div class="links"><a class="btn" href="/spectra-lab">Launch SPECTRA-LAB →</a></div>
   </section>
 
   <section id="gridiron-gm">
