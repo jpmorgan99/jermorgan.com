@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projects · Jerome Morgan</title>
+<meta name="description" content="Side projects by Jerome Morgan.">
+<style>
+  :root { --bg:#ffffff; --text:#18181b; --muted:#6b6b73; --line:#e6e6e9; --accent:#2457d6; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111113; --text:#ececef; --muted:#9a9aa3; --line:#26262b; --accent:#7ea2ff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+    font:17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  .wrap { max-width:600px; margin:0 auto; padding:72px 24px 48px; }
+  nav { display:flex; gap:20px; margin-bottom:56px; font-size:15px; }
+  nav a { color:var(--muted); text-decoration:none; }
+  nav a:hover, nav a[aria-current] { color:var(--text); }
+  h1 { font-size:28px; line-height:1.25; margin:0 0 32px; font-weight:650; letter-spacing:-0.01em; }
+  h2 { font-size:19px; margin:0 0 2px; font-weight:650; }
+  p { margin:0 0 10px; }
+  a { color:var(--accent); text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  section { padding:24px 0; border-top:1px solid var(--line); scroll-margin-top:24px; }
+  section:last-of-type { border-bottom:1px solid var(--line); }
+  .meta { color:var(--muted); font-size:14px; margin-bottom:10px; }
+  .links { font-size:15px; display:flex; gap:18px; }
+  footer { margin-top:56px; font-size:14px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a href="/">Home</a>
+    <a href="/projects.html" aria-current="page">Projects</a>
+    <a href="https://github.com/jpmorgan99">GitHub</a>
+  </nav>
+
+  <h1>Projects</h1>
+
+  <section id="spectra-lab">
+    <h2>SPECTRA-LAB</h2>
+    <div class="meta">Browser · In progress</div>
+    <p>A DWDM network simulator with metro and long-haul networks. Look inside the chassis, cut fibers, fail cards, and troubleshoot from the alarms.</p>
+    <div class="links"><a href="#">Launch</a><a href="#">Source</a></div>
+  </section>
+
+  <section id="gridiron-gm">
+    <h2>Gridiron GM</h2>
+    <div class="meta">Windows · In development</div>
+    <p>A football sim where you're only the general manager: drafts, trades, the salary cap, and a league with decades of history. The coaches call the plays.</p>
+    <div class="links"><a href="https://github.com/jpmorgan99/gridiron-gm">Source</a></div>
+  </section>
+
+  <section id="mile-marker">
+    <h2>Mile Marker</h2>
+    <div class="meta">Browser · In progress</div>
+    <p>A relaxing driving game with no timers or racing. An open-world follow-up, Ashby Roads, is in the works.</p>
+    <div class="links"><a href="#">Play</a></div>
+  </section>
+
+  <section id="the-long-dusk">
+    <h2>The Long Dusk</h2>
+    <div class="meta">Card game · Design stage</div>
+    <p>A dark fantasy collectible card game in the spirit of Magic and Hearthstone, with five factions.</p>
+  </section>
+
+  <footer>© 2026 Jerome Morgan</footer>
+</div>
+</body>
+</html>
