@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journal · Jerome Morgan</title>
+<meta name="description" content="Jerome Morgan's journal: notes on projects, life, learning and whatever else.">
+<style>
+  :root { --bg:#ffffff; --text:#18181b; --muted:#6b6b73; --line:#e6e6e9; --accent:#2457d6; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111113; --text:#ececef; --muted:#9a9aa3; --line:#26262b; --accent:#7ea2ff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+    font:17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  .wrap { max-width:600px; margin:0 auto; padding:72px 24px 48px; }
+  nav { display:flex; gap:20px; margin-bottom:56px; font-size:15px; }
+  nav a { color:var(--muted); text-decoration:none; }
+  nav a:hover, nav a[aria-current] { color:var(--text); }
+  h1 { font-size:28px; line-height:1.25; margin:0 0 8px; font-weight:650; letter-spacing:-0.01em; }
+  .intro { color:var(--muted); margin:0 0 28px; }
+  a { color:var(--accent); text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  .filters { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 24px; }
+  .filters a { padding:6px 14px; border:1px solid var(--line); border-radius:999px; color:var(--muted); font-size:15px; }
+  .filters a:hover { text-decoration:none; color:var(--text); border-color:var(--muted); }
+  .filters a[aria-current] { color:var(--bg); background:var(--text); border-color:var(--text); }
+  ul { list-style:none; margin:0; padding:0; }
+  li { padding:16px 0; border-bottom:1px solid var(--line); }
+  li:first-child { border-top:1px solid var(--line); }
+  li a { font-weight:600; }
+  li p { margin:2px 0 0; color:var(--muted); font-size:15px; }
+  .meta { display:block; color:var(--muted); font-size:14px; margin-bottom:2px; }
+  .empty { color:var(--muted); padding:16px 0; }
+  footer { margin-top:56px; font-size:14px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a href="/">Home</a>
+    <a href="/projects.html">Projects</a>
+    <a href="/journal/" aria-current="page">Journal</a>
+    <a href="https://github.com/jpmorgan99">GitHub</a>
+  </nav>
+
+  <h1>Journal</h1>
+  <p class="intro">Notes on what I'm building, learning and thinking about.</p>
+
+  <div class="filters" aria-label="Filter by category">
+    <a href="#all" data-filter="all">All</a>
+    <a href="#technical" data-filter="technical">Technical</a>
+    <a href="#life" data-filter="life">Life</a>
+    <a href="#learning" data-filter="learning">Learning</a>
+    <a href="#random" data-filter="random">Random</a>
+  </div>
+
+  <!-- New entries go at the top. data-category is one of: technical, life, learning, random -->
+  <ul id="entries">
+    <li data-category="technical">
+      <span class="meta">December 7, 2026 · Technical</span>
+      <a href="/journal/building-divvy">Building Divvy</a>
+      <p>How a murder mystery idea turned into a one-minute number puzzle.</p>
+    </li>
+  </ul>
+  <p class="empty" id="empty" hidden>Nothing in this category yet.</p>
+
+  <footer>© 2026 Jerome Morgan</footer>
+</div>
+<script>
+  (function () {
+    var cats = ['all', 'technical', 'life', 'learning', 'random'];
+    var items = document.querySelectorAll('#entries li');
+    var links = document.querySelectorAll('.filters a');
+    function show() {
+      var f = location.hash.slice(1);
+      if (cats.indexOf(f) < 0) f = 'all';
+      var shown = 0;
+      items.forEach(function (li) {
+        var on = f === 'all' || li.getAttribute('data-category') === f;
+        li.hidden = !on;
+        if (on) shown++;
+      });
+      links.forEach(function (a) {
+        if (a.getAttribute('data-filter') === f) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      });
+      document.getElementById('empty').hidden = shown > 0;
+    }
+    window.addEventListener('hashchange', show);
+    show();
+  })();
+</script>
+</body>
+</html>
