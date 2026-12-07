@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Divvy · Jerome Morgan</title>
+<meta name="description" content="Divvy is a one-minute daily number puzzle. One number, four keys that add, subtract, multiply and divide by it, and exactly five moves to reach the target.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one narrow column; header, goal, seven-rung ladder, four keys, undo and reset. */
+:root{--ground:#eef2f7;--rung:#ffffff;--ink:#0f172a;--muted:#475569;--line:#94a3b8;--accent:#c2410c;--accent-ink:#9a3412;--on-accent:#ffffff;--key:#0f172a;--on-key:#ffffff;--good:#166534;--on-good:#ffffff;--display:'Space Grotesk',system-ui,sans-serif;--body:Inter,system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ground:#0b1220;--rung:#1e293b;--ink:#f1f5f9;--muted:#cbd5e1;--line:#64748b;--accent:#c2410c;--accent-ink:#fdba74;--on-accent:#ffffff;--key:#f1f5f9;--on-key:#0f172a;--good:#15803d;--on-good:#ffffff;color-scheme:dark}}
+:root[data-theme="dark"]{--ground:#0b1220;--rung:#1e293b;--ink:#f1f5f9;--muted:#cbd5e1;--line:#64748b;--accent:#c2410c;--accent-ink:#fdba74;--on-accent:#ffffff;--key:#f1f5f9;--on-key:#0f172a;--good:#15803d;--on-good:#ffffff;color-scheme:dark}
+html,body{height:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.4}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--accent-ink);outline-offset:2px}
+.num{font-family:var(--display);font-weight:700;font-variant-numeric:tabular-nums}
+.app{box-sizing:border-box;max-width:440px;min-height:100%;margin:0 auto;padding:20px 20px 28px;display:flex;flex-direction:column;gap:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="app">
+
+<style>
+.back{align-self:flex-start;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;margin-bottom:-4px;border:2px solid var(--line);border-radius:999px;color:var(--ink);font-size:14px;font-weight:600;text-decoration:none}
+.back:hover{border-color:var(--ink)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--muted);font-size:14px}
+.top strong{font-family:var(--display);font-size:17px;color:var(--ink)}
+.goal{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px}
+.goal h1{margin:0;font-family:var(--display);font-size:22px;line-height:1.2;text-wrap:balance}
+.goal span{color:var(--muted);font-size:14px}
+</style>
+<a class="back" href="/">← jermorgan.com</a>
+<header class="top">
+  <strong id="title">Divvy</strong>
+  <span id="clock" class="num" aria-label="Time">0:00</span>
+  <span id="streak">Streak 0</span>
+</header>
+<div class="goal">
+  <h1 id="goal">Loading today's puzzle</h1>
+  <span id="using"></span>
+</div>
+
+<style>
+.ladder{display:flex;flex-direction:column;gap:8px;list-style:none;margin:0;padding:0}
+.rung{box-sizing:border-box;min-height:50px;padding:0 16px;border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--rung);border:2px solid transparent}
+.rung .lab{font-size:13px;color:var(--muted)}
+.rung .num{font-size:24px}
+.rung.empty{background:transparent;border:2px dashed var(--line)}
+.rung.target{border-color:var(--accent-ink)}
+.rung.target .lab,.rung.target .num{color:var(--accent-ink);font-weight:600}
+.rung.target .num{font-weight:700}
+.rung.now{background:var(--accent);min-height:58px}
+.rung.now .lab{color:var(--on-accent);font-weight:600}
+.rung.now .num{color:var(--on-accent);font-size:32px}
+.rung.won{background:var(--good);border-color:var(--good)}
+.rung.won .lab,.rung.won .num{color:var(--on-good)}
+.msg{min-height:22px;margin:0;font-size:14px;color:var(--muted);text-align:center}
+.msg.warn{color:var(--accent-ink);font-weight:600}
+</style>
+<ol class="ladder" id="ladder" aria-label="Your moves"></ol>
+<p class="msg" id="msg" role="status" aria-live="polite"></p>
+
+<style>
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.key{height:72px;border:0;border-radius:16px;background:var(--key);color:var(--on-key);font-family:var(--display);font-size:26px;font-weight:700}
+.key:active{transform:translateY(1px)}
+.key:disabled{opacity:.3;cursor:not-allowed}
+.key.off{opacity:.3}
+.row{display:flex;gap:12px}
+.ghost{flex:1;height:48px;border:2px solid var(--ink);border-radius:12px;background:transparent;color:var(--ink);font-size:15px;font-weight:600}
+.ghost:disabled{opacity:.35;cursor:not-allowed}
+.solid{flex:1;height:48px;border:0;border-radius:12px;background:var(--accent);color:var(--on-accent);font-size:15px;font-weight:600}
+.done{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:16px;background:var(--rung)}
+.done h2{margin:0;font-family:var(--display);font-size:20px}
+.done p{margin:0;color:var(--muted)}
+.done textarea{box-sizing:border-box;width:100%;min-height:64px;padding:10px;border:2px solid var(--line);border-radius:10px;background:var(--ground);color:var(--ink);font:inherit;resize:none}
+.share{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.share .wide{grid-column:1/-1}
+.sbtn{box-sizing:border-box;height:48px;display:flex;align-items:center;justify-content:center;border:2px solid var(--ink);border-radius:12px;background:transparent;color:var(--ink);font-size:15px;font-weight:600;text-decoration:none}
+#practice2{flex:none}
+[hidden]{display:none!important}
+</style>
+<section id="play" aria-label="Keys">
+  <div class="keys">
+    <button class="key" id="k-add" data-op="+">+</button>
+    <button class="key" id="k-sub" data-op="-">−</button>
+    <button class="key" id="k-mul" data-op="*">×</button>
+    <button class="key" id="k-div" data-op="/">÷</button>
+  </div>
+</section>
+<div class="row" id="tools">
+  <button class="ghost" id="undo">Undo</button>
+  <button class="ghost" id="reset">Reset</button>
+  <button class="ghost" id="giveup">Give up</button>
+</div>
+<section class="done" id="done" hidden>
+  <h2 id="done-h">Solved</h2>
+  <p id="done-p"></p>
+  <label for="share" id="share-l" hidden>Copy this text to share your result</label>
+  <textarea id="share" readonly hidden></textarea>
+  <div class="share" id="share-row">
+    <button class="solid wide" id="native">Share score</button>
+    <a class="sbtn" id="sms" href="#">Text</a>
+    <a class="sbtn" id="email" href="#">Email</a>
+    <button class="sbtn" id="copy">Copy</button>
+  </div>
+  <button class="ghost" id="practice2">Practice puzzle</button>
+</section>
+
+<style>
+.foot{display:flex;flex-direction:column;gap:12px;margin-top:auto;font-size:14px;color:var(--muted)}
+.foot summary{cursor:pointer;font-weight:600;color:var(--ink);padding:6px 0}
+.foot ul{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.link{align-self:flex-start;min-height:44px;padding:0;border:0;background:none;color:var(--accent-ink);font-size:14px;font-weight:600;text-decoration:underline}
+</style>
+<footer class="foot">
+  <details>
+    <summary>How to play</summary>
+    <ul>
+      <li>Each day has one number. The four keys add it, subtract it, multiply by it and divide by it.</li>
+      <li>Get from the start number to the target in exactly five moves.</li>
+      <li>Divide only works when the result is a whole number. A faded key can't be used on your current number. Tap it to see why.</li>
+      <li>Undo and Reset are free, but every key press counts as a tap. A perfect game is five taps.</li>
+      <li>When you solve it, share your score by text, email or copy and paste.</li>
+      <li>Give up shows the answer. On the daily puzzle it ends your streak.</li>
+      <li>On a keyboard, use + − * / to play, Backspace to undo and R to reset.</li>
+    </ul>
+  </details>
+  <button class="link" id="mode">Play a practice puzzle</button>
+</footer>
+</main>
+
+<script>
+/* ---- core logic (pure) ---- */
+var CAP = 99999, MOVES = 5;
+function rng32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function apply(v,op,n){
+  if(op==='+'){var a=v+n;return a<=CAP?a:null;}
+  if(op==='-'){var s=v-n;return s>=1?s:null;}
+  if(op==='*'){var m=v*n;return (n>1&&m<=CAP)?m:null;}
+  if(op==='/'){return (n>1&&v%n===0)?v/n:null;}
+  return null;
+}
+var OPS=['+','-','*','/'];
+function explore(start,n){
+  var dist={},ways={},par={};dist[start]=0;ways[start]=1;var frontier=[start];
+  for(var d=1;d<=MOVES;d++){
+    var found={},order=[];
+    frontier.forEach(function(v){OPS.forEach(function(op){
+      var w=apply(v,op,n);if(w===null||dist[w]!==undefined)return;
+      if(found[w]===undefined){found[w]=0;order.push(w);par[w]={from:v,op:op};}
+      found[w]+=ways[v];
+    });});
+    order.forEach(function(w){dist[w]=d;ways[w]=found[w];});
+    frontier=order;
+  }
+  return {dist:dist,ways:ways,par:par};
+}
+/* A route is varied when no key is used more than twice, two or three moves are add or subtract,
+   and it switches between add/subtract and multiply/divide at least twice. */
+function varied(ops){
+  var c={'+':0,'-':0,'*':0,'/':0},sw=0;
+  ops.forEach(function(o,i){c[o]++;if(i&&((o==='+'||o==='-')!==(ops[i-1]==='+'||ops[i-1]==='-')))sw++;});
+  var adds=c['+']+c['-'];
+  return Math.max(c['+'],c['-'],c['*'],c['/'])<=2&&adds>=2&&adds<=3&&sw>=2;
+}
+var INV={'+':'-','-':'+','*':'/','/':'*'};
+function makePuzzle(seed,weekend){
+  var r=rng32(seed);
+  var n=weekend?10+Math.floor(r()*4):2+Math.floor(r()*8);
+  var up=r()<0.5;
+  for(var tries=0;tries<1500;tries++){
+    if(tries&&tries%40===0)n=weekend?10+Math.floor(r()*4):2+Math.floor(r()*8);
+    var big=100+Math.floor(r()*9900);
+    var ex=explore(big,n),picks=[];
+    for(var k in ex.dist){
+      var t=+k;
+      if(ex.dist[k]!==MOVES||ex.ways[k]!==1||t>=100||t<2)continue;
+      var ops=[],v=t;while(v!==big){ops.unshift(ex.par[v].op);v=ex.par[v].from;}
+      if(varied(ops))picks.push({t:t,ops:ops});
+    }
+    if(!picks.length)continue;
+    picks.sort(function(a,b){return a.t-b.t;});
+    var p=picks[Math.floor(r()*picks.length)];
+    var sol=up?p.ops.slice().reverse().map(function(o){return INV[o];}):p.ops;
+    return {n:n,up:up,start:up?p.t:big,target:up?big:p.t,solution:sol};
+  }
+  return {n:3,up:false,start:861,target:90,solution:['+','/','/','-','-']};
+}
+/* ---- end core logic ---- */
+
+var $=function(id){return document.getElementById(id);};
+var SYM={'+':'+','-':'−','*':'×','/':'÷'};
+var LAUNCH=new Date(2026,11,7);
+var SITE='https://jermorgan.com/divvy';
+var canShare=!!(navigator.share);
+function dayKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function fmt(v){return v.toLocaleString('en-US');}
+function clockText(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+function load(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+
+var today=new Date(),todayKey=dayKey(today);
+var dayNo=Math.round((new Date(today.getFullYear(),today.getMonth(),today.getDate())-LAUNCH)/86400000)+1;
+var S={practice:false,puzzle:null,moves:[],taps:0,t0:null,secs:0,solved:false,gaveUp:false,confirm:false,note:'',timer:null};
+
+function startDaily(){
+  var seed=today.getFullYear()*10000+(today.getMonth()+1)*100+today.getDate();
+  var wd=today.getDay();
+  begin(makePuzzle(seed,wd===0||wd===6),false);
+  var rec=load('nl2-day-'+todayKey);
+  if(rec&&rec.moves){S.moves=rec.moves;S.taps=rec.taps;S.secs=rec.secs;S.solved=true;S.gaveUp=!!rec.gaveUp;render();}
+}
+function startPractice(){begin(makePuzzle(Math.floor(Math.random()*2147483647),Math.random()<0.25),true);}
+function begin(p,practice){
+  clearInterval(S.timer);
+  S={practice:practice,puzzle:p,moves:[],taps:0,t0:null,secs:0,solved:false,gaveUp:false,confirm:false,note:'',timer:null};
+  render();
+}
+function current(){return S.moves.length?S.moves[S.moves.length-1].v:S.puzzle.start;}
+function press(op){
+  if(S.solved||S.moves.length>=MOVES)return;
+  var v=apply(current(),op,S.puzzle.n);S.confirm=false;
+  if(v===null){S.note=why(current(),op,S.puzzle.n);render();return;}
+  S.note='';
+  if(S.t0===null){S.t0=Date.now();S.timer=setInterval(tick,500);}
+  S.moves.push({op:op,v:v});S.taps++;
+  if(S.moves.length===MOVES&&v===S.puzzle.target)win();
+  render();
+}
+function tick(){S.secs=Math.floor((Date.now()-S.t0)/1000);$('clock').textContent=clockText(S.secs);}
+function why(v,op,n){
+  if(op==='/')return fmt(v)+' \u00f7 '+n+' is not a whole number, so you can\u2019t divide here.';
+  if(op==='-')return fmt(v)+' \u2212 '+n+' would drop below 1.';
+  return fmt(v)+' '+SYM[op]+' '+n+' would go above '+fmt(CAP)+'.';
+}
+function undo(){if(S.solved||!S.moves.length)return;S.confirm=false;S.note='';S.moves.pop();render();}
+function reset(){if(S.solved||!S.moves.length)return;S.confirm=false;S.note='';S.moves=[];render();}
+function giveUp(){
+  if(S.solved)return;
+  if(!S.confirm){S.confirm=true;S.note='';render();return;}
+  clearInterval(S.timer);if(S.t0!==null)S.secs=Math.floor((Date.now()-S.t0)/1000);
+  var v=S.puzzle.start,n=S.puzzle.n;
+  S.moves=S.puzzle.solution.map(function(op){v=apply(v,op,n);return {op:op,v:v};});
+  S.solved=true;S.gaveUp=true;S.confirm=false;
+  if(!S.practice)save('nl2-day-'+todayKey,{moves:S.moves,taps:S.taps,secs:S.secs,gaveUp:true});
+  render();
+}
+function win(){
+  S.solved=true;clearInterval(S.timer);S.secs=Math.floor((Date.now()-S.t0)/1000);
+  if(S.practice)return;
+  save('nl2-day-'+todayKey,{moves:S.moves,taps:S.taps,secs:S.secs});
+  var st=load('nl-streak')||{count:0,last:''};
+  var y=new Date(today.getFullYear(),today.getMonth(),today.getDate()-1);
+  if(st.last!==todayKey){st.count=(st.last===dayKey(y))?st.count+1:1;st.last=todayKey;save('nl-streak',st);}
+}
+function shareText(){
+  var p=S.puzzle;
+  return 'Divvy '+(S.practice?'practice':'No. '+dayNo)+'\n'+fmt(p.start)+' to '+fmt(p.target)+' using '+p.n+'\nSolved in '+clockText(S.secs)+' with '+S.taps+' taps'+(S.taps===MOVES?' (perfect)':'')+'\n'+SITE;
+}
+function setShareLinks(){
+  var text=shareText(),enc=encodeURIComponent(text);
+  /* "sms:?&body=" is read correctly by both iPhone and Android. */
+  $('sms').href='sms:?&body='+enc;
+  $('email').href='mailto:?subject='+encodeURIComponent('My Divvy score')+'&body='+enc;
+  $('native').hidden=!canShare;
+}
+function rung(cls,label,value){
+  var li=document.createElement('li');li.className='rung '+cls;
+  var a=document.createElement('span');a.className='lab';a.textContent=label;li.appendChild(a);
+  if(value!==null){var b=document.createElement('span');b.className='num';b.textContent=fmt(value);li.appendChild(b);}
+  return li;
+}
+function render(){
+  var p=S.puzzle,n=p.n,used=S.moves.length,cur=current();
+  $('title').textContent=S.practice?'Practice':'No. '+dayNo;
+  $('clock').textContent=clockText(S.secs);
+  var st=load('nl-streak')||{count:0,last:''};
+  var y=new Date(today.getFullYear(),today.getMonth(),today.getDate()-1);
+  var live=(st.last===todayKey||st.last===dayKey(y))?st.count:0;
+  var tr=load('nl2-day-'+todayKey);if(tr&&tr.gaveUp)live=0;
+  $('streak').textContent='Streak '+live;
+  $('goal').textContent=(p.up?'Climb from ':'Climb down from ')+fmt(p.start)+' to '+fmt(p.target);
+  $('using').textContent='using only '+n;
+
+  var rows=[];
+  rows.push(rung(used===0?'now':'','Start',p.start));
+  for(var i=1;i<=MOVES;i++){
+    if(i<=used){
+      var m=S.moves[i-1],last=i===used;
+      rows.push(rung(last?((S.solved&&!S.gaveUp)?'won':'now'):'','Move '+i+' · '+SYM[m.op]+n,m.v));
+    }else rows.push(rung('empty','Move '+i,null));
+  }
+  if(!S.solved)rows.push(rung('target','Target',p.target));
+  if(p.up)rows.reverse();
+  var L=$('ladder');L.textContent='';rows.forEach(function(r){L.appendChild(r);});
+
+  var out=used>=MOVES&&!S.solved;
+  ['+','-','*','/'].forEach(function(op){
+    var b=document.querySelector('[data-op="'+op+'"]');
+    b.textContent=SYM[op]+n;
+    b.setAttribute('aria-label',{'+':'Add ','-':'Subtract ','*':'Multiply by ','/':'Divide by '}[op]+n);
+    b.disabled=S.solved||out;
+    var off=!b.disabled&&apply(cur,op,n)===null;
+    b.classList.toggle('off',off);b.setAttribute('aria-disabled',off?'true':'false');
+  });
+  $('undo').disabled=S.solved||used===0;$('reset').disabled=S.solved||used===0;
+  $('giveup').textContent=S.confirm?'Tap again':'Give up';
+  var msg=$('msg');msg.className='msg';
+  if(S.solved)msg.textContent='';
+  else if(S.note){msg.className='msg warn';msg.textContent=S.note;}
+  else if(S.confirm){msg.className='msg warn';msg.textContent='Tap Give up again to see the answer.';}
+  else if(out){msg.className='msg warn';msg.textContent='Out of moves at '+fmt(cur)+'. Undo or reset to try again.';}
+  else msg.textContent=(MOVES-used)+(MOVES-used===1?' move left':' moves left')+' · '+S.taps+(S.taps===1?' tap':' taps');
+
+  $('play').hidden=S.solved;$('tools').hidden=S.solved;$('done').hidden=!S.solved;
+  if(S.solved){
+    $('done-h').textContent=S.gaveUp?'Here is the answer':(S.taps===MOVES?'Perfect climb':'Solved');
+    $('share-row').hidden=S.gaveUp;
+    if(!S.gaveUp)setShareLinks();
+    $('done-p').textContent=S.gaveUp?'The only five-move route from '+fmt(p.start)+' to '+fmt(p.target)+' is shown on the ladder.'+(S.practice?'':' A new puzzle arrives at midnight.'):'You reached '+fmt(p.target)+' in '+clockText(S.secs)+' with '+S.taps+' taps.'+(S.practice?'':' A new puzzle arrives at midnight.');
+    $('share').hidden=true;$('share-l').hidden=true;$('copy').textContent='Copy';
+  }
+  $('mode').textContent=S.practice?'Back to today’s puzzle':'Play a practice puzzle';
+}
+
+document.querySelectorAll('.key').forEach(function(b){b.addEventListener('click',function(){press(b.getAttribute('data-op'));});});
+$('undo').addEventListener('click',undo);
+$('reset').addEventListener('click',reset);
+$('giveup').addEventListener('click',giveUp);
+$('mode').addEventListener('click',function(){if(S.practice)startDaily();else startPractice();});
+$('practice2').addEventListener('click',startPractice);
+$('native').addEventListener('click',function(){
+  try{navigator.share({title:'Divvy',text:shareText()}).catch(function(){});}catch(e){}
+});
+$('copy').addEventListener('click',function(){
+  var text=shareText();
+  function fallback(){var t=$('share');t.value=text;t.hidden=false;$('share-l').hidden=false;t.focus();t.select();}
+  try{navigator.clipboard.writeText(text).then(function(){$('copy').textContent='Copied';},fallback);}catch(e){fallback();}
+});
+document.addEventListener('keydown',function(e){
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.target&&(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT'))return;
+  var k=e.key;
+  if(k==='+'||k==='=')press('+');
+  else if(k==='-'||k==='_')press('-');
+  else if(k==='*'||k==='x'||k==='X')press('*');
+  else if(k==='/'){e.preventDefault();press('/');}
+  else if(k==='Backspace'){e.preventDefault();undo();}
+  else if(k==='r'||k==='R')reset();
+});
+startDaily();
+</script>
+</body>
+</html>
