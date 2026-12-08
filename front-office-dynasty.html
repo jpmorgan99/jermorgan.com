@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Front Office Dynasty · Jerome Morgan</title>
+<meta name="description" content="Front Office Dynasty: an American football GM simulator for Windows. Closed alpha. Request tester access.">
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; color:#d7dde8; background:#0a1022 url(/fod-stadium.jpg) center top / cover fixed no-repeat;
+    font:16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+  body::before { content:""; position:fixed; inset:0; background:rgba(6,10,22,.72); z-index:-1; }
+  a { color:#8fb4ff; }
+  .top { max-width:880px; margin:0 auto; padding:14px 20px 0; font-size:14px; }
+  .top a { color:#aab4c4; text-decoration:none; }
+  .top a:hover { color:#fff; }
+  .page { max-width:880px; margin:10px auto 48px; background:#111827; box-shadow:0 10px 40px rgba(0,0,0,.5); }
+  .banner { position:relative; height:250px; overflow:hidden; display:flex; align-items:center; gap:28px; padding:0 40px;
+    background:#0a1022 url(/fod-stadium.jpg) 70% 30% / cover no-repeat; image-rendering:pixelated; }
+  .banner::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg, rgba(8,12,26,.8), rgba(8,12,26,.25)); }
+  .banner > * { position:relative; z-index:1; }
+  .helmet { width:136px; height:136px; image-rendering:pixelated; flex:none; }
+  h1 { margin:0; font-size:0; }
+  .w1 { display:block; height:40px; width:auto; }
+  .w2 { display:block; height:64px; width:auto; margin-top:10px; }
+  .tag { margin-top:14px; font-size:12px; letter-spacing:.28em; color:#c9d3e3; font-weight:600; }
+  .body { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:28px; padding:26px 28px 32px; }
+  .desc p { margin:0 0 14px; }
+  .desc h2 { font-size:14px; letter-spacing:.06em; margin:22px 0 8px; color:#fff; }
+  .desc ul { margin:0 0 14px; padding-left:20px; }
+  .desc li { margin-bottom:8px; }
+  .lead { font-size:18px; color:#fff; }
+  .shots { display:flex; flex-direction:column; gap:10px; }
+  .shots img { width:100%; display:block; border:1px solid #26304a; }
+  .cta { margin:4px 0 22px; padding:18px 20px; background:#16203a; border:1px solid #2c3a63; border-radius:8px; }
+  .cta b { color:#fff; }
+  .btn { display:inline-block; margin-top:12px; padding:11px 20px; background:#4f7cff; color:#fff; font-weight:700; border-radius:6px; text-decoration:none; }
+  .btn:hover { background:#6f95ff; }
+  .small { font-size:14px; color:#9aa6b8; }
+  table { border-collapse:collapse; font-size:14px; width:100%; margin-top:8px; }
+  td { padding:7px 0; border-top:1px solid #222c44; vertical-align:top; }
+  td:first-child { color:#8b96a8; width:120px; }
+  @media (max-width:760px) {
+    .banner { height:auto; padding:28px 20px; gap:16px; }
+    .helmet { width:84px; height:84px; }
+    .w1 { height:24px; } .w2 { height:38px; margin-top:6px; }
+    .tag { font-size:10px; letter-spacing:.18em; }
+    .body { grid-template-columns:1fr; padding:20px; }
+  }
+</style>
+</head>
+<body>
+<div class="top"><a href="/">← jermorgan.com</a></div>
+<div class="page">
+  <header class="banner">
+    <img class="helmet" src="/fod-helmet.png" alt="">
+    <div>
+      <h1>Front Office Dynasty<svg class="w1" aria-hidden="true" viewBox="0 0 70 8" shape-rendering="crispEdges"><path d="M0.6 0.6h1v1h-1zM1.6 0.6h1v1h-1zM2.6 0.6h1v1h-1zM3.6 0.6h1v1h-1zM4.6 0.6h1v1h-1zM0.6 1.6h1v1h-1zM0.6 2.6h1v1h-1zM0.6 3.6h1v1h-1zM1.6 3.6h1v1h-1zM2.6 3.6h1v1h-1zM3.6 3.6h1v1h-1zM0.6 4.6h1v1h-1zM0.6 5.6h1v1h-1zM0.6 6.6h1v1h-1zM6.6 0.6h1v1h-1zM7.6 0.6h1v1h-1zM8.6 0.6h1v1h-1zM9.6 0.6h1v1h-1zM6.6 1.6h1v1h-1zM10.6 1.6h1v1h-1zM6.6 2.6h1v1h-1zM10.6 2.6h1v1h-1zM6.6 3.6h1v1h-1zM7.6 3.6h1v1h-1zM8.6 3.6h1v1h-1zM9.6 3.6h1v1h-1zM6.6 4.6h1v1h-1zM8.6 4.6h1v1h-1zM6.6 5.6h1v1h-1zM9.6 5.6h1v1h-1zM6.6 6.6h1v1h-1zM10.6 6.6h1v1h-1zM13.6 0.6h1v1h-1zM14.6 0.6h1v1h-1zM15.6 0.6h1v1h-1zM12.6 1.6h1v1h-1zM16.6 1.6h1v1h-1zM12.6 2.6h1v1h-1zM16.6 2.6h1v1h-1zM12.6 3.6h1v1h-1zM16.6 3.6h1v1h-1zM12.6 4.6h1v1h-1zM16.6 4.6h1v1h-1zM12.6 5.6h1v1h-1zM16.6 5.6h1v1h-1zM13.6 6.6h1v1h-1zM14.6 6.6h1v1h-1zM15.6 6.6h1v1h-1zM18.6 0.6h1v1h-1zM22.6 0.6h1v1h-1zM18.6 1.6h1v1h-1zM19.6 1.6h1v1h-1zM22.6 1.6h1v1h-1zM18.6 2.6h1v1h-1zM20.6 2.6h1v1h-1zM22.6 2.6h1v1h-1zM18.6 3.6h1v1h-1zM21.6 3.6h1v1h-1zM22.6 3.6h1v1h-1zM18.6 4.6h1v1h-1zM22.6 4.6h1v1h-1zM18.6 5.6h1v1h-1zM22.6 5.6h1v1h-1zM18.6 6.6h1v1h-1zM22.6 6.6h1v1h-1zM24.6 0.6h1v1h-1zM25.6 0.6h1v1h-1zM26.6 0.6h1v1h-1zM27.6 0.6h1v1h-1zM28.6 0.6h1v1h-1zM26.6 1.6h1v1h-1zM26.6 2.6h1v1h-1zM26.6 3.6h1v1h-1zM26.6 4.6h1v1h-1zM26.6 5.6h1v1h-1zM26.6 6.6h1v1h-1zM35.6 0.6h1v1h-1zM36.6 0.6h1v1h-1zM37.6 0.6h1v1h-1zM34.6 1.6h1v1h-1zM38.6 1.6h1v1h-1zM34.6 2.6h1v1h-1zM38.6 2.6h1v1h-1zM34.6 3.6h1v1h-1zM38.6 3.6h1v1h-1zM34.6 4.6h1v1h-1zM38.6 4.6h1v1h-1zM34.6 5.6h1v1h-1zM38.6 5.6h1v1h-1zM35.6 6.6h1v1h-1zM36.6 6.6h1v1h-1zM37.6 6.6h1v1h-1zM40.6 0.6h1v1h-1zM41.6 0.6h1v1h-1zM42.6 0.6h1v1h-1zM43.6 0.6h1v1h-1zM44.6 0.6h1v1h-1zM40.6 1.6h1v1h-1zM40.6 2.6h1v1h-1zM40.6 3.6h1v1h-1zM41.6 3.6h1v1h-1zM42.6 3.6h1v1h-1zM43.6 3.6h1v1h-1zM40.6 4.6h1v1h-1zM40.6 5.6h1v1h-1zM40.6 6.6h1v1h-1zM46.6 0.6h1v1h-1zM47.6 0.6h1v1h-1zM48.6 0.6h1v1h-1zM49.6 0.6h1v1h-1zM50.6 0.6h1v1h-1zM46.6 1.6h1v1h-1zM46.6 2.6h1v1h-1zM46.6 3.6h1v1h-1zM47.6 3.6h1v1h-1zM48.6 3.6h1v1h-1zM49.6 3.6h1v1h-1zM46.6 4.6h1v1h-1zM46.6 5.6h1v1h-1zM46.6 6.6h1v1h-1zM52.6 0.6h1v1h-1zM53.6 0.6h1v1h-1zM54.6 0.6h1v1h-1zM55.6 0.6h1v1h-1zM56.6 0.6h1v1h-1zM54.6 1.6h1v1h-1zM54.6 2.6h1v1h-1zM54.6 3.6h1v1h-1zM54.6 4.6h1v1h-1zM54.6 5.6h1v1h-1zM52.6 6.6h1v1h-1zM53.6 6.6h1v1h-1zM54.6 6.6h1v1h-1zM55.6 6.6h1v1h-1zM56.6 6.6h1v1h-1zM59.6 0.6h1v1h-1zM60.6 0.6h1v1h-1zM61.6 0.6h1v1h-1zM58.6 1.6h1v1h-1zM62.6 1.6h1v1h-1zM58.6 2.6h1v1h-1zM58.6 3.6h1v1h-1zM58.6 4.6h1v1h-1zM58.6 5.6h1v1h-1zM62.6 5.6h1v1h-1zM59.6 6.6h1v1h-1zM60.6 6.6h1v1h-1zM61.6 6.6h1v1h-1zM64.6 0.6h1v1h-1zM65.6 0.6h1v1h-1zM66.6 0.6h1v1h-1zM67.6 0.6h1v1h-1zM68.6 0.6h1v1h-1zM64.6 1.6h1v1h-1zM64.6 2.6h1v1h-1zM64.6 3.6h1v1h-1zM65.6 3.6h1v1h-1zM66.6 3.6h1v1h-1zM67.6 3.6h1v1h-1zM64.6 4.6h1v1h-1zM64.6 5.6h1v1h-1zM64.6 6.6h1v1h-1zM65.6 6.6h1v1h-1zM66.6 6.6h1v1h-1zM67.6 6.6h1v1h-1zM68.6 6.6h1v1h-1z" fill="#05070C"/><path d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM0 1h1v1h-1zM0 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM0 4h1v1h-1zM0 5h1v1h-1zM0 6h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM9 0h1v1h-1zM6 1h1v1h-1zM10 1h1v1h-1zM6 2h1v1h-1zM10 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM6 6h1v1h-1zM10 6h1v1h-1zM13 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM12 1h1v1h-1zM16 1h1v1h-1zM12 2h1v1h-1zM16 2h1v1h-1zM12 3h1v1h-1zM16 3h1v1h-1zM12 4h1v1h-1zM16 4h1v1h-1zM12 5h1v1h-1zM16 5h1v1h-1zM13 6h1v1h-1zM14 6h1v1h-1zM15 6h1v1h-1zM18 0h1v1h-1zM22 0h1v1h-1zM18 1h1v1h-1zM19 1h1v1h-1zM22 1h1v1h-1zM18 2h1v1h-1zM20 2h1v1h-1zM22 2h1v1h-1zM18 3h1v1h-1zM21 3h1v1h-1zM22 3h1v1h-1zM18 4h1v1h-1zM22 4h1v1h-1zM18 5h1v1h-1zM22 5h1v1h-1zM18 6h1v1h-1zM22 6h1v1h-1zM24 0h1v1h-1zM25 0h1v1h-1zM26 0h1v1h-1zM27 0h1v1h-1zM28 0h1v1h-1zM26 1h1v1h-1zM26 2h1v1h-1zM26 3h1v1h-1zM26 4h1v1h-1zM26 5h1v1h-1zM26 6h1v1h-1zM35 0h1v1h-1zM36 0h1v1h-1zM37 0h1v1h-1zM34 1h1v1h-1zM38 1h1v1h-1zM34 2h1v1h-1zM38 2h1v1h-1zM34 3h1v1h-1zM38 3h1v1h-1zM34 4h1v1h-1zM38 4h1v1h-1zM34 5h1v1h-1zM38 5h1v1h-1zM35 6h1v1h-1zM36 6h1v1h-1zM37 6h1v1h-1zM40 0h1v1h-1zM41 0h1v1h-1zM42 0h1v1h-1zM43 0h1v1h-1zM44 0h1v1h-1zM40 1h1v1h-1zM40 2h1v1h-1zM40 3h1v1h-1zM41 3h1v1h-1zM42 3h1v1h-1zM43 3h1v1h-1zM40 4h1v1h-1zM40 5h1v1h-1zM40 6h1v1h-1zM46 0h1v1h-1zM47 0h1v1h-1zM48 0h1v1h-1zM49 0h1v1h-1zM50 0h1v1h-1zM46 1h1v1h-1zM46 2h1v1h-1zM46 3h1v1h-1zM47 3h1v1h-1zM48 3h1v1h-1zM49 3h1v1h-1zM46 4h1v1h-1zM46 5h1v1h-1zM46 6h1v1h-1zM52 0h1v1h-1zM53 0h1v1h-1zM54 0h1v1h-1zM55 0h1v1h-1zM56 0h1v1h-1zM54 1h1v1h-1zM54 2h1v1h-1zM54 3h1v1h-1zM54 4h1v1h-1zM54 5h1v1h-1zM52 6h1v1h-1zM53 6h1v1h-1zM54 6h1v1h-1zM55 6h1v1h-1zM56 6h1v1h-1zM59 0h1v1h-1zM60 0h1v1h-1zM61 0h1v1h-1zM58 1h1v1h-1zM62 1h1v1h-1zM58 2h1v1h-1zM58 3h1v1h-1zM58 4h1v1h-1zM58 5h1v1h-1zM62 5h1v1h-1zM59 6h1v1h-1zM60 6h1v1h-1zM61 6h1v1h-1zM64 0h1v1h-1zM65 0h1v1h-1zM66 0h1v1h-1zM67 0h1v1h-1zM68 0h1v1h-1zM64 1h1v1h-1zM64 2h1v1h-1zM64 3h1v1h-1zM65 3h1v1h-1zM66 3h1v1h-1zM67 3h1v1h-1zM64 4h1v1h-1zM64 5h1v1h-1zM64 6h1v1h-1zM65 6h1v1h-1zM66 6h1v1h-1zM67 6h1v1h-1zM68 6h1v1h-1z" fill="#F4F7FB"/></svg><svg class="w2" aria-hidden="true" viewBox="0 0 42 8" shape-rendering="crispEdges"><path d="M0.6 0.6h1v1h-1zM1.6 0.6h1v1h-1zM2.6 0.6h1v1h-1zM3.6 0.6h1v1h-1zM0.6 1.6h1v1h-1zM4.6 1.6h1v1h-1zM0.6 2.6h1v1h-1zM4.6 2.6h1v1h-1zM0.6 3.6h1v1h-1zM4.6 3.6h1v1h-1zM0.6 4.6h1v1h-1zM4.6 4.6h1v1h-1zM0.6 5.6h1v1h-1zM4.6 5.6h1v1h-1zM0.6 6.6h1v1h-1zM1.6 6.6h1v1h-1zM2.6 6.6h1v1h-1zM3.6 6.6h1v1h-1zM6.6 0.6h1v1h-1zM10.6 0.6h1v1h-1zM6.6 1.6h1v1h-1zM10.6 1.6h1v1h-1zM7.6 2.6h1v1h-1zM9.6 2.6h1v1h-1zM8.6 3.6h1v1h-1zM8.6 4.6h1v1h-1zM8.6 5.6h1v1h-1zM8.6 6.6h1v1h-1zM12.6 0.6h1v1h-1zM16.6 0.6h1v1h-1zM12.6 1.6h1v1h-1zM13.6 1.6h1v1h-1zM16.6 1.6h1v1h-1zM12.6 2.6h1v1h-1zM14.6 2.6h1v1h-1zM16.6 2.6h1v1h-1zM12.6 3.6h1v1h-1zM15.6 3.6h1v1h-1zM16.6 3.6h1v1h-1zM12.6 4.6h1v1h-1zM16.6 4.6h1v1h-1zM12.6 5.6h1v1h-1zM16.6 5.6h1v1h-1zM12.6 6.6h1v1h-1zM16.6 6.6h1v1h-1zM19.6 0.6h1v1h-1zM20.6 0.6h1v1h-1zM21.6 0.6h1v1h-1zM18.6 1.6h1v1h-1zM22.6 1.6h1v1h-1zM18.6 2.6h1v1h-1zM22.6 2.6h1v1h-1zM18.6 3.6h1v1h-1zM19.6 3.6h1v1h-1zM20.6 3.6h1v1h-1zM21.6 3.6h1v1h-1zM22.6 3.6h1v1h-1zM18.6 4.6h1v1h-1zM22.6 4.6h1v1h-1zM18.6 5.6h1v1h-1zM22.6 5.6h1v1h-1zM18.6 6.6h1v1h-1zM22.6 6.6h1v1h-1zM25.6 0.6h1v1h-1zM26.6 0.6h1v1h-1zM27.6 0.6h1v1h-1zM28.6 0.6h1v1h-1zM24.6 1.6h1v1h-1zM24.6 2.6h1v1h-1zM25.6 3.6h1v1h-1zM26.6 3.6h1v1h-1zM27.6 3.6h1v1h-1zM28.6 4.6h1v1h-1zM28.6 5.6h1v1h-1zM24.6 6.6h1v1h-1zM25.6 6.6h1v1h-1zM26.6 6.6h1v1h-1zM27.6 6.6h1v1h-1zM30.6 0.6h1v1h-1zM31.6 0.6h1v1h-1zM32.6 0.6h1v1h-1zM33.6 0.6h1v1h-1zM34.6 0.6h1v1h-1zM32.6 1.6h1v1h-1zM32.6 2.6h1v1h-1zM32.6 3.6h1v1h-1zM32.6 4.6h1v1h-1zM32.6 5.6h1v1h-1zM32.6 6.6h1v1h-1zM36.6 0.6h1v1h-1zM40.6 0.6h1v1h-1zM36.6 1.6h1v1h-1zM40.6 1.6h1v1h-1zM37.6 2.6h1v1h-1zM39.6 2.6h1v1h-1zM38.6 3.6h1v1h-1zM38.6 4.6h1v1h-1zM38.6 5.6h1v1h-1zM38.6 6.6h1v1h-1z" fill="#05070C"/><path d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM0 1h1v1h-1zM4 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM0 3h1v1h-1zM4 3h1v1h-1zM0 4h1v1h-1zM4 4h1v1h-1zM0 5h1v1h-1zM4 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM6 0h1v1h-1zM10 0h1v1h-1zM6 1h1v1h-1zM10 1h1v1h-1zM7 2h1v1h-1zM9 2h1v1h-1zM8 3h1v1h-1zM8 4h1v1h-1zM8 5h1v1h-1zM8 6h1v1h-1zM12 0h1v1h-1zM16 0h1v1h-1zM12 1h1v1h-1zM13 1h1v1h-1zM16 1h1v1h-1zM12 2h1v1h-1zM14 2h1v1h-1zM16 2h1v1h-1zM12 3h1v1h-1zM15 3h1v1h-1zM16 3h1v1h-1zM12 4h1v1h-1zM16 4h1v1h-1zM12 5h1v1h-1zM16 5h1v1h-1zM12 6h1v1h-1zM16 6h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM21 0h1v1h-1zM18 1h1v1h-1zM22 1h1v1h-1zM18 2h1v1h-1zM22 2h1v1h-1zM18 3h1v1h-1zM19 3h1v1h-1zM20 3h1v1h-1zM21 3h1v1h-1zM22 3h1v1h-1zM18 4h1v1h-1zM22 4h1v1h-1zM18 5h1v1h-1zM22 5h1v1h-1zM18 6h1v1h-1zM22 6h1v1h-1zM25 0h1v1h-1zM26 0h1v1h-1zM27 0h1v1h-1zM28 0h1v1h-1zM24 1h1v1h-1zM24 2h1v1h-1zM25 3h1v1h-1zM26 3h1v1h-1zM27 3h1v1h-1zM28 4h1v1h-1zM28 5h1v1h-1zM24 6h1v1h-1zM25 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM30 0h1v1h-1zM31 0h1v1h-1zM32 0h1v1h-1zM33 0h1v1h-1zM34 0h1v1h-1zM32 1h1v1h-1zM32 2h1v1h-1zM32 3h1v1h-1zM32 4h1v1h-1zM32 5h1v1h-1zM32 6h1v1h-1zM36 0h1v1h-1zM40 0h1v1h-1zM36 1h1v1h-1zM40 1h1v1h-1zM37 2h1v1h-1zM39 2h1v1h-1zM38 3h1v1h-1zM38 4h1v1h-1zM38 5h1v1h-1zM38 6h1v1h-1z" fill="#6F9BFF"/></svg></h1>
+      <div class="tag">AMERICAN FOOTBALL SIMULATOR · ALPHA</div>
+    </div>
+  </header>
+
+  <div class="body">
+    <div class="desc">
+      <p class="lead">You are the general manager. You never call a play. You find the players, hire the coaches, manage the cap, and live with what happens on Sunday.</p>
+
+      <div class="cta">
+        <b>Closed alpha for Windows.</b> The game is on itch.io, and testers are invited by hand. Send your itch.io username and I'll add you to the tester list.
+        <br><a class="btn" href="mailto:jpmorg2783@gmail.com?subject=Front%20Office%20Dynasty%20tester%20request&amp;body=Hi%20Jerome%2C%0D%0A%0D%0AI%27d%20like%20to%20playtest%20Front%20Office%20Dynasty.%0D%0A%0D%0Aitch.io%20username%3A%20%0D%0A">Request tester access</a>
+        <div class="small" style="margin-top:8px">Opens an email to jpmorg2783@gmail.com.</div>
+      </div>
+
+      <h2>THIS IS AN ALPHA</h2>
+      <p>The game is playable start to finish, season after season, but it is unfinished. Expect rough edges, balance problems and the odd bug. I am looking for people to play it and tell me what is broken, confusing or dull.</p>
+
+      <h2>WHAT IS IN IT</h2>
+      <ul>
+        <li>A 32-team league with a 16-game season and playoffs, built to run for 100+ seasons.</li>
+        <li>A new league that starts with 25 seasons of history already played: champions, awards, record book, Hall of Fame, and veterans whose careers match their talent.</li>
+        <li>Scouting and the draft: prospects with a current and a potential rating, interviews, and college highlight tapes you spend scouting points to watch.</li>
+        <li>Real contract rules: a rising salary cap, rookie deals with a fifth-year option, restricted free agency, the franchise tag and compensatory picks.</li>
+        <li>Rival front offices that are good, bad, patient or reckless, and change over time.</li>
+        <li>Players with a personality and playing traits that affect game day and development.</li>
+        <li>Coaches with schemes and playbooks who call the game their way. A great staff is worth about a win a season.</li>
+        <li>A league that talks back: news desk, social feed, press conferences, power rankings and world events with real consequences.</li>
+        <li>Two ways to watch a game: a pixel-art broadcast view, or a simple dots view. Every play is also saved as text play-by-play.</li>
+        <li>FOV (Front Office Value), a single number for how much a player was worth, used for awards and the Hall of Fame.</li>
+        <li>An assistant GM who can handle extensions, cuts and the practice squad if you would rather not.</li>
+      </ul>
+
+      <table>
+        <tr><td>Status</td><td>Alpha</td></tr>
+        <tr><td>Platform</td><td>Windows</td></tr>
+        <tr><td>Made by</td><td>Jerome Morgan</td></tr>
+        <tr><td>Available on</td><td>itch.io (testers only for now)</td></tr>
+      </table>
+    </div>
+
+    <div class="shots">
+      <img src="/fod-shot-1.png" alt="Pixel-art game view: a play on the field with the scoreboard above">
+      <img src="/fod-shot-2.png" alt="Roster screen">
+      <img src="/fod-shot-3.png" alt="Scouting screen">
+    </div>
+  </div>
+</div>
+</body>
+</html>
