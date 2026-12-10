@@ -139,12 +139,12 @@ async function verifyAccess(request, env) {
     if (!ok) return {error: 'bad-signature'};
     const now = Math.floor(Date.now() / 1000);
     const auds = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
-    if (!auds.includes(aud)) return {error: 'bad-aud'};
-    if (payload.iss !== `https://${team}`) return {error: 'bad-iss'};
+    if (!auds.includes(aud)) return {error: 'bad-aud', detail: 'token for a different Access app'};
+    if (payload.iss !== `https://${team}`) return {error: 'bad-iss', detail: String(payload.iss || '').replace('https://', '')};
     if (!payload.exp || payload.exp < now) return {error: 'expired'};
     return {email: String(payload.email || '').toLowerCase()};
   } catch (e) {
-    return {error: 'invalid'};
+    return {error: 'invalid', detail: String((e && e.message) || e).slice(0, 120)};
   }
 }
 
@@ -152,12 +152,14 @@ async function verifyAccess(request, env) {
 async function alpha(request, env, url) {
   const who = await verifyAccess(request, env);
   if (who.error) {
+    console.log('alpha denied', who.error, who.detail || '');
     const msg = who.error === 'not-configured'
       ? 'The tester area is not switched on yet.'
       : 'You need to sign in as an approved tester to see this page.';
     return new Response(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Testers only</title>` +
       `<body style="font:16px/1.5 system-ui,sans-serif;max-width:520px;margin:60px auto;padding:0 20px">` +
-      `<h1>Testers only</h1><p>${msg}</p><p><a href="/front-office-dynasty">Request tester access</a></p>`,
+      `<h1>Testers only</h1><p>${msg}</p><p><a href="/front-office-dynasty">Request tester access</a></p>` +
+      `<p style="color:#888;font-size:13px">Code: ${esc(who.error)}${who.detail ? ' (' + esc(who.detail) + ')' : ''}</p>`,
       {status: 403, headers: {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store'}});
   }
   const owner = !!env.OWNER_EMAIL && who.email === String(env.OWNER_EMAIL).toLowerCase();
