@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tester downloads · Front Office Dynasty</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; color:#d7dde8; background:#0a1022 url(/fod-stadium.jpg) center top / cover fixed no-repeat;
+    font:16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+  body::before { content:""; position:fixed; inset:0; background:rgba(6,10,22,.8); z-index:-1; }
+  a { color:#8fb4ff; }
+  .wrap { max-width:720px; margin:0 auto; padding:14px 20px 48px; }
+  .top { display:flex; justify-content:space-between; gap:12px; font-size:14px; color:#aab4c4; }
+  .top a { color:#aab4c4; text-decoration:none; } .top a:hover { color:#fff; }
+  .card { margin-top:12px; background:#111827; padding:26px 28px; box-shadow:0 10px 40px rgba(0,0,0,.5); }
+  h1 { margin:0 0 4px; color:#fff; font-size:26px; }
+  h2 { font-size:14px; letter-spacing:.06em; margin:26px 0 8px; color:#fff; }
+  .small { font-size:14px; color:#9aa6b8; }
+  .build { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:14px 0; border-top:1px solid #222c44; }
+  .build b { color:#fff; word-break:break-all; }
+  .btn { display:inline-block; padding:10px 18px; background:#4f7cff; color:#fff; font-weight:700; border-radius:6px; text-decoration:none; white-space:nowrap; }
+  .btn:hover { background:#6f95ff; }
+  .latest { font-size:11px; letter-spacing:.1em; background:#1f7a46; color:#fff; padding:2px 7px; border-radius:4px; margin-left:8px; vertical-align:2px; }
+  ol { padding-left:20px; } li { margin-bottom:6px; }
+  @media (max-width:560px) { .card { padding:20px; } .build { flex-direction:column; align-items:flex-start; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="/front-office-dynasty">← Front Office Dynasty</a><span><span id="who"></span> · <a href="/cdn-cgi/access/logout">Sign out</a></span></div>
+  <div class="card">
+    <h1>Tester downloads</h1>
+    <div class="small">Thanks for testing. Please don't share these files or this page.</div>
+
+    <h2>BUILDS</h2>
+    <div id="builds" class="small">Loading...</div>
+
+    <h2>INSTALLING</h2>
+    <ol>
+      <li>Download the newest build.</li>
+      <li>Windows may show a blue "Windows protected your PC" box, because the game isn't signed yet. Click <b>More info</b>, then <b>Run anyway</b>.</li>
+      <li>Found a bug or something that felt off? Email <a href="mailto:jer@jermorgan.com?subject=Front%20Office%20Dynasty%20feedback">jer@jermorgan.com</a>, with a screenshot if you can.</li>
+    </ol>
+    <p id="owner" class="small" hidden><a href="/alpha/requests">See tester requests →</a></p>
+  </div>
+</div>
+<script>
+(function(){
+  function size(n){return n>=1073741824?(n/1073741824).toFixed(1)+' GB':(n/1048576).toFixed(1)+' MB';}
+  function day(d){return new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});}
+  fetch('/alpha/api/me').then(function(r){return r.json();}).then(function(m){
+    document.getElementById('who').textContent=m.email||'';
+    document.getElementById('owner').hidden=!m.owner;
+  }).catch(function(){});
+  fetch('/alpha/api/builds').then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){
+    var box=document.getElementById('builds');box.textContent='';box.className='';
+    if(!d.builds.length){box.className='small';box.textContent='No builds posted yet. Check back soon.';return;}
+    d.builds.forEach(function(b,i){
+      var row=document.createElement('div');row.className='build';
+      var info=document.createElement('div');
+      var n=document.createElement('b');n.textContent=b.name;info.appendChild(n);
+      if(i===0){var t=document.createElement('span');t.className='latest';t.textContent='LATEST';info.appendChild(t);}
+      var meta=document.createElement('div');meta.className='small';meta.textContent=day(b.uploaded)+' · '+size(b.size);info.appendChild(meta);
+      var a=document.createElement('a');a.className='btn';a.href='/alpha/download/'+encodeURIComponent(b.name);a.textContent='Download';
+      row.appendChild(info);row.appendChild(a);box.appendChild(row);
+    });
+  }).catch(function(){document.getElementById('builds').textContent='Could not load the builds. Try refreshing.';});
+})();
+</script>
+</body>
+</html>

@@ -5,6 +5,23 @@
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": ".",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    // the tester area always goes through the Worker's Access check, even for static files
+    "run_worker_first": ["/alpha", "/alpha/*"]
+  },
+  // Front Office Dynasty builds (builds/...) and saved tester requests (requests/...)
+  "r2_buckets": [
+    { "binding": "BUILDS", "bucket_name": "fod-alpha" }
+  ],
+  // heads-up email for each tester request; can only send to this one address
+  "send_email": [
+    { "name": "EMAIL", "destination_address": "jpmorg2783@gmail.com" }
+  ],
+  "vars": {
+    "NOTIFY_TO": "jpmorg2783@gmail.com",
+    "OWNER_EMAIL": "jpmorg2783@gmail.com",
+    "ACCESS_TEAM_DOMAIN": "FILL_ME.cloudflareaccess.com",
+    "ACCESS_AUD": "FILL_ME"
   }
+  // TURNSTILE_SECRET is a secret: set it in the Cloudflare dashboard, never in this file
 }

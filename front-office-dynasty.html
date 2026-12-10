@@ -37,6 +37,13 @@
   .btn { display:inline-block; margin-top:12px; padding:11px 20px; background:#4f7cff; color:#fff; font-weight:700; border-radius:6px; text-decoration:none; }
   .btn:hover { background:#6f95ff; }
   .small { font-size:14px; color:#9aa6b8; }
+  .cta form { display:flex; flex-direction:column; gap:10px; margin-top:14px; }
+  .cta label { display:flex; flex-direction:column; gap:4px; font-size:14px; color:#c9d3e3; }
+  .cta input, .cta textarea { font:inherit; font-size:16px; color:#fff; background:#0d1529; border:1px solid #33456f; border-radius:6px; padding:9px 11px; }
+  .cta input:focus, .cta textarea:focus { outline:2px solid #6f95ff; outline-offset:1px; }
+  .cta button.btn { border:0; cursor:pointer; font:inherit; font-weight:700; align-self:flex-start; margin-top:2px; }
+  .cta button.btn:disabled { opacity:.6; cursor:default; }
+  #req-msg.err { color:#ffb4a8; } #req-msg.ok { color:#9be3b0; font-size:15px; }
   table { border-collapse:collapse; font-size:14px; width:100%; margin-top:8px; }
   td { padding:7px 0; border-top:1px solid #222c44; vertical-align:top; }
   td:first-child { color:#8b96a8; width:120px; }
@@ -64,10 +71,17 @@
     <div class="desc">
       <p class="lead">You are the general manager. You never call a play. You find the players, hire the coaches, manage the cap, and live with what happens on Sunday.</p>
 
-      <div class="cta">
-        <b>Closed alpha for Windows.</b> The game is on itch.io, and testers are invited by hand. Send your itch.io username and I'll add you to the tester list.
-        <br><a class="btn" href="mailto:jer@jermorgan.com?subject=Front%20Office%20Dynasty%20tester%20request&amp;body=Hi%20Jerome%2C%0D%0A%0D%0AI%27d%20like%20to%20playtest%20Front%20Office%20Dynasty.%0D%0A%0D%0Aitch.io%20username%3A%20%0D%0A">Request tester access</a>
-        <div class="small" style="margin-top:8px">Opens an email to jer@jermorgan.com.</div>
+      <div class="cta" id="request">
+        <b>Closed alpha for Windows.</b> Testers are invited by hand. Leave your name and email, and once you're approved I'll send you a link to the tester downloads.
+        <form id="req" novalidate>
+          <label>Name<input name="name" maxlength="80" autocomplete="name" required></label>
+          <label>Email<input name="email" type="email" maxlength="200" autocomplete="email" required></label>
+          <label>Anything I should know? <span class="small">(optional)</span><textarea name="notes" maxlength="1000" rows="3" placeholder="Favorite football games, your PC, how you found the game..."></textarea></label>
+          <div class="cf-turnstile" data-sitekey="FILL_TURNSTILE_SITE_KEY" data-theme="dark"></div>
+          <button class="btn" type="submit">Request tester access</button>
+          <div id="req-msg" class="small" role="status" aria-live="polite"></div>
+        </form>
+        <div class="small" style="margin-top:8px">Already approved? <a href="/alpha/">Go to the tester downloads</a>.</div>
       </div>
 
       <h2>THIS IS AN ALPHA</h2>
@@ -92,7 +106,7 @@
         <tr><td>Status</td><td>Alpha</td></tr>
         <tr><td>Platform</td><td>Windows</td></tr>
         <tr><td>Made by</td><td>Jerome Morgan</td></tr>
-        <tr><td>Available on</td><td>itch.io (testers only for now)</td></tr>
+        <tr><td>Available on</td><td>jermorgan.com (testers only for now)</td></tr>
       </table>
     </div>
 
@@ -103,5 +117,29 @@
     </div>
   </div>
 </div>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script>
+(function(){
+  var f=document.getElementById('req'),msg=document.getElementById('req-msg');
+  function say(t,cls){msg.textContent=t;msg.className='small'+(cls?' '+cls:'');}
+  f.addEventListener('submit',function(e){
+    e.preventDefault();
+    var d={name:f.name.value.trim(),email:f.email.value.trim(),notes:f.notes.value.trim(),
+           token:(f.querySelector('[name="cf-turnstile-response"]')||{}).value||''};
+    if(!d.name){say('Please enter your name.','err');f.name.focus();return;}
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)){say('Please enter a valid email address.','err');f.email.focus();return;}
+    if(!d.token){say('Please wait for the check above the button to finish.','err');return;}
+    var b=f.querySelector('button');b.disabled=true;say('Sending...');
+    fetch('/api/tester-request',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(d)})
+      .then(function(r){return r.json().catch(function(){return {ok:false};});})
+      .then(function(r){
+        if(r.ok){f.querySelectorAll('label,.cf-turnstile,button').forEach(function(x){x.hidden=true;});
+          say('Thanks, '+d.name+'! Your request is in. I\u2019ll email '+d.email+' when you\u2019re approved.','ok');}
+        else{say(r.error||'Something went wrong. Please try again.','err');b.disabled=false;if(window.turnstile)turnstile.reset();}
+      })
+      .catch(function(){say('Could not reach the server. Please try again.','err');b.disabled=false;if(window.turnstile)turnstile.reset();});
+  });
+})();
+</script>
 </body>
 </html>
