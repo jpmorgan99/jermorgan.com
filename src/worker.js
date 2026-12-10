@@ -377,7 +377,7 @@ function toMailto(url) {
     var q = new URL(url).searchParams, out = [];
     if (q.get('bcc')) out.push('bcc=' + encodeURIComponent(q.get('bcc')));
     out.push('subject=' + encodeURIComponent(q.get('su') || ''));
-    out.push('body=' + encodeURIComponent(q.get('body') || ''));
+    out.push('body=' + encodeURIComponent((q.get('body') || '').replace(/\r?\n/g, '\r\n')));
     return 'mailto:' + encodeURIComponent(q.get('to') || '').replace(/%40/g, '@') + '?' + out.join('&');
   } catch (e) { return url; }
 }
