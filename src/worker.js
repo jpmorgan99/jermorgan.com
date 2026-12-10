@@ -11,6 +11,8 @@ export default {
     const path = url.pathname;
 
     if (path === '/api/divvy/today') return divvyToday(request);
+    if (path === '/api/path') return packetPath(request);
+    if (path === '/api/path/ping') return new Response(null, {status: 204, headers: {'cache-control': 'no-store'}});
     if (path === '/api/tester-request') return testerRequest(request, env);
     if (path === '/alpha' || path.startsWith('/alpha/')) return alpha(request, env, url, ctx);
 
@@ -536,4 +538,70 @@ Jerome`;
         ? `<a class="go" href="${esc(link)}" target="_blank" rel="noopener">Announce to ${testers.length} tester${testers.length === 1 ? '' : 's'} →</a> <span style="color:#666;font-size:13px">Opens an email draft to you (Gmail app on iPhone), with testers in BCC.</span>`
         : '<span style="color:#666">No approved testers to announce to yet.</span>') +
     '</div>';
+}
+
+/* ---------- "Your packet's path" (/path) ----------
+   Everything comes from the request itself (request.cf); nothing is stored. */
+const EDGE_FALLBACK = {
+  EWR: ['Newark', 'US', 40.69, -74.17], IAD: ['Ashburn', 'US', 39.04, -77.49], ATL: ['Atlanta', 'US', 33.64, -84.43],
+  ORD: ['Chicago', 'US', 41.98, -87.9], DFW: ['Dallas', 'US', 32.9, -97.04], IAH: ['Houston', 'US', 29.98, -95.34],
+  LAX: ['Los Angeles', 'US', 33.94, -118.41], SJC: ['San Jose', 'US', 37.36, -121.93], SEA: ['Seattle', 'US', 47.45, -122.31],
+  MIA: ['Miami', 'US', 25.79, -80.29], BOS: ['Boston', 'US', 42.36, -71.01], DEN: ['Denver', 'US', 39.86, -104.67],
+  PHX: ['Phoenix', 'US', 33.43, -112.01], PHL: ['Philadelphia', 'US', 39.87, -75.24], PIT: ['Pittsburgh', 'US', 40.49, -80.23],
+  CLT: ['Charlotte', 'US', 35.21, -80.94], BNA: ['Nashville', 'US', 36.12, -86.68], MSP: ['Minneapolis', 'US', 44.88, -93.22],
+  MCI: ['Kansas City', 'US', 39.3, -94.71], STL: ['St. Louis', 'US', 38.75, -90.37], SLC: ['Salt Lake City', 'US', 40.79, -111.98],
+  LAS: ['Las Vegas', 'US', 36.08, -115.15], PDX: ['Portland', 'US', 45.59, -122.6], RIC: ['Richmond', 'US', 37.51, -77.32],
+  YYZ: ['Toronto', 'CA', 43.68, -79.63], YUL: ['Montreal', 'CA', 45.47, -73.74], YVR: ['Vancouver', 'CA', 49.19, -123.18],
+  LHR: ['London', 'GB', 51.47, -0.45], FRA: ['Frankfurt', 'DE', 50.03, 8.57], AMS: ['Amsterdam', 'NL', 52.31, 4.76],
+  CDG: ['Paris', 'FR', 49.01, 2.55], NRT: ['Tokyo', 'JP', 35.77, 140.39], SIN: ['Singapore', 'SG', 1.36, 103.99],
+  SYD: ['Sydney', 'AU', -33.94, 151.18]
+};
+let edgeCache = {at: 0, map: null};
+
+async function edgeInfo(code) {
+  if (!code) return null;
+  if (!edgeCache.map || Date.now() - edgeCache.at > 86400000) {
+    try {
+      const r = await fetch('https://speed.cloudflare.com/locations', {cf: {cacheTtl: 86400, cacheEverything: true}});
+      const list = await r.json();
+      const map = {};
+      (Array.isArray(list) ? list : []).forEach(l => {
+        const iata = String(l.iata || l.code || '').toUpperCase();
+        const lat = +(l.lat ?? l.latitude), lon = +(l.lon ?? l.lng ?? l.longitude);
+        if (iata && isFinite(lat) && isFinite(lon)) map[iata] = {city: l.city || '', country: l.cca2 || l.country || '', lat, lon};
+      });
+      if (Object.keys(map).length > 20) edgeCache = {at: Date.now(), map};
+    } catch {}
+  }
+  const hit = edgeCache.map && edgeCache.map[code];
+  if (hit) return {code, ...hit};
+  const f = EDGE_FALLBACK[code];
+  return f ? {code, city: f[0], country: f[1], lat: f[2], lon: f[3]} : {code, city: '', country: '', lat: null, lon: null};
+}
+
+function km(aLat, aLon, bLat, bLon) {
+  const R = 6371, rad = x => x * Math.PI / 180;
+  const dLat = rad(bLat - aLat), dLon = rad(bLon - aLon);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(aLat)) * Math.cos(rad(bLat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+async function packetPath(request) {
+  const cf = request.cf || {};
+  const ip = request.headers.get('cf-connecting-ip') || '';
+  const edge = await edgeInfo(String(cf.colo || '').toUpperCase());
+  const lat = cf.latitude != null ? +cf.latitude : null, lon = cf.longitude != null ? +cf.longitude : null;
+  const dist = (edge && edge.lat != null && lat != null && isFinite(lat)) ? km(lat, lon, edge.lat, edge.lon) : null;
+  const rtt = cf.clientTcpRtt || cf.clientQuicRtt || null;
+  return json({
+    ip, ipVersion: ip.includes(':') ? 6 : 4,
+    you: {city: cf.city || '', region: cf.region || '', country: cf.country || '', timezone: cf.timezone || '',
+          asn: cf.asn || null, asOrg: cf.asOrganization || ''},
+    edge,
+    distanceKm: dist != null ? Math.round(dist) : null,
+    /* light in fiber covers about 204 km per millisecond (refractive index ~1.47); there and back */
+    fiberFloorMs: dist != null ? +(2 * dist / 204).toFixed(2) : null,
+    rttMs: rtt,
+    httpProtocol: cf.httpProtocol || '', tlsVersion: cf.tlsVersion || '', tlsCipher: cf.tlsCipher || ''
+  });
 }

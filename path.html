@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your packet's path · Jerome Morgan</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="description" content="How your request reached this page: your network, the Cloudflare data center that answered, the distance and the round trip, measured live.">
+<style>
+  :root { --bg:#ffffff; --text:#18181b; --muted:#6b6b73; --line:#e6e6e9; --accent:#2457d6; --card:#f7f7f9; --good:#127a3e; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111113; --text:#ececef; --muted:#9a9aa3; --line:#26262b; --accent:#7ea2ff; --card:#19191d; --good:#5fd38d; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+    font:17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  .wrap { max-width:640px; margin:0 auto; padding:72px 24px 48px; }
+  nav { display:flex; gap:20px; margin-bottom:56px; font-size:15px; }
+  nav a { color:var(--muted); text-decoration:none; }
+  nav a:hover { color:var(--text); }
+  h1 { font-size:28px; line-height:1.25; margin:0 0 8px; font-weight:650; letter-spacing:-0.01em; }
+  h2 { font-size:19px; margin:40px 0 10px; font-weight:650; }
+  p { margin:0 0 14px; }
+  .intro { color:var(--muted); margin-bottom:32px; }
+  a { color:var(--accent); text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  .mono { font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:.92em; }
+
+  /* the path: a vertical chain of hops */
+  .path { list-style:none; margin:0; padding:0; position:relative; }
+  .hop { position:relative; padding:0 0 0 40px; }
+  .hop::before { content:""; position:absolute; left:11px; top:28px; bottom:-6px; width:2px; background:var(--line); }
+  .hop:last-child::before { display:none; }
+  .dot { position:absolute; left:4px; top:18px; width:16px; height:16px; border-radius:50%; border:3px solid var(--accent); background:var(--bg); }
+  .hop.end .dot { background:var(--accent); }
+  .hop.fog .dot { border-style:dashed; border-color:var(--muted); }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; }
+  .hop.fog .box { background:transparent; border-style:dashed; }
+  .kind { font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .name { font-weight:650; font-size:18px; }
+  .sub { color:var(--muted); font-size:15px; }
+  .leg { margin:6px 0 6px; padding:2px 0 2px 2px; font-size:14px; color:var(--muted); min-height:10px; }
+  .leg b { color:var(--text); font-weight:600; }
+  .reveal { font:inherit; font-size:13px; color:var(--accent); background:none; border:0; padding:0; cursor:pointer; }
+
+  /* numbers */
+  .stats { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .stat .k { font-size:13px; color:var(--muted); }
+  .stat .v { font-size:24px; font-weight:650; font-variant-numeric:tabular-nums; line-height:1.3; }
+  .stat .v small { font-size:14px; font-weight:500; color:var(--muted); }
+  .stat .n { font-size:13px; color:var(--muted); }
+  .btn { font:inherit; font-size:15px; font-weight:600; margin-top:12px; padding:8px 16px; border:1px solid var(--accent); color:var(--accent); background:none; border-radius:6px; cursor:pointer; }
+  .btn:hover:not(:disabled) { background:var(--accent); color:var(--bg); }
+  .btn:disabled { opacity:.6; cursor:default; }
+  .why li { margin-bottom:8px; }
+  .err { color:#b42318; }
+  footer { margin-top:56px; font-size:14px; color:var(--muted); }
+  @media (max-width:520px) { .stats { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a href="/">Home</a>
+    <a href="/projects.html">Projects</a>
+    <a href="/journal/">Journal</a>
+    <a href="https://github.com/jpmorgan99">GitHub</a>
+  </nav>
+
+  <h1>Your packet's path</h1>
+  <p class="intro">How your request for this page got here, measured live from your own connection. Nothing is stored.</p>
+
+  <ol class="path" id="path" aria-live="polite">
+    <li class="hop"><span class="dot"></span><div class="box"><div class="kind">Looking up your route…</div></div></li>
+  </ol>
+
+  <h2>The numbers</h2>
+  <div class="stats">
+    <div class="stat"><div class="k">Round trip to Cloudflare</div><div class="v" id="rtt">…</div><div class="n" id="rtt-n">Measured by Cloudflare on your connection</div></div>
+    <div class="stat"><div class="k">Speed-of-light limit</div><div class="v" id="floor">…</div><div class="n" id="floor-n">The fastest possible round trip through fiber</div></div>
+    <div class="stat"><div class="k">Browser ping (10 tries)</div><div class="v" id="ping">…</div><div class="n" id="ping-n">Fastest · typical · jitter</div></div>
+    <div class="stat"><div class="k">Connection</div><div class="v" id="proto">…</div><div class="n" id="tls"></div></div>
+  </div>
+  <button class="btn" id="again">Ping again</button>
+
+  <h2>Why isn't it as fast as light?</h2>
+  <ul class="why">
+    <li><b>Fiber doesn't run in straight lines.</b> It follows roads, railways and rights-of-way, so the real cable is longer than the distance on a map.</li>
+    <li><b>Every hop adds a little.</b> Your Wi-Fi, your modem and each router along the way take time to receive, queue and forward the packet.</li>
+    <li><b>Your ISP decides the route.</b> Traffic goes wherever your provider hands it off to Cloudflare, which isn't always the closest city.</li>
+    <li><b>Locations are approximate.</b> Your city comes from your IP address, which can be off by a good distance, so treat the distance as a rough guide.</li>
+  </ul>
+  <p class="intro" style="margin-top:20px">Cloudflare uses <b>anycast</b>: the same IP address for this site is announced from hundreds of cities at once, and the internet's routing protocol, BGP, delivers your packets to whichever one is closest by its own measure.</p>
+
+  <footer>© 2026 Jerome Morgan · <a href="/projects.html">More projects</a></footer>
+</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function place(a) { return [a.city, a.region, a.country].filter(Boolean).join(', '); }
+  function miles(k) { return Math.round(k * 0.621371).toLocaleString(); }
+  function fmt(n) { return n.toLocaleString('en-US'); }
+  function maskIp(ip) {
+    if (!ip) return '';
+    if (ip.indexOf(':') >= 0) { var p = ip.split(':'); return p.slice(0, 2).join(':') + ':••••:••••'; }
+    var q = ip.split('.'); return q[0] + '.' + q[1] + '.•••.•••';
+  }
+
+  function hop(cls, kind, name, sub, extra) {
+    var li = el('li', 'hop ' + (cls || '')); li.appendChild(el('span', 'dot'));
+    var box = el('div', 'box'); box.appendChild(el('div', 'kind', kind)); box.appendChild(el('div', 'name', name));
+    if (sub) box.appendChild(el('div', 'sub', sub));
+    if (extra) box.appendChild(extra);
+    li.appendChild(box); return li;
+  }
+  function leg(html) { var li = el('li', 'hop'); li.style.paddingLeft = '40px'; var d = el('div', 'leg'); d.innerHTML = html; li.appendChild(d); return li; }
+
+  function render(d) {
+    var P = $('path'); P.textContent = '';
+    var youName = place(d.you) || 'Somewhere on the internet';
+    var ipLine = el('div', 'sub mono');
+    var shown = false;
+    ipLine.textContent = 'IPv' + d.ipVersion + ' ' + maskIp(d.ip) + ' ';
+    var rv = el('button', 'reveal', 'show'); ipLine.appendChild(rv);
+    rv.onclick = function () { shown = !shown; ipLine.firstChild.textContent = 'IPv' + d.ipVersion + ' ' + (shown ? d.ip : maskIp(d.ip)) + ' '; rv.textContent = shown ? 'hide' : 'show'; };
+    P.appendChild(hop('', 'You', youName, null, ipLine));
+
+    P.appendChild(hop('fog', 'Your network', d.you.asn ? 'AS' + d.you.asn + (d.you.asOrg ? ' · ' + d.you.asOrg : '') : 'Your internet provider',
+      'Your provider carries the packet from your router to where it hands off to Cloudflare. Those routers are hidden from this page.'));
+
+    var e = d.edge || {};
+    var edgeName = 'Cloudflare ' + (e.code || '?') + (e.city ? ' · ' + e.city + (e.country ? ', ' + e.country : '') : '');
+    if (d.distanceKm != null) P.appendChild(leg('About <b>' + fmt(d.distanceKm) + ' km</b> (' + miles(d.distanceKm) + ' mi) from you' + (d.rttMs ? ', <b>' + d.rttMs + ' ms</b> there and back' : '')));
+    P.appendChild(hop('', 'Data center that answered', edgeName,
+      'Picked by anycast routing. ' + (e.code ? e.code + ' is the airport code Cloudflare uses for this location.' : '')));
+
+    P.appendChild(hop('end', 'This page', 'jermorgan.com',
+      'Served by a Cloudflare Worker running inside ' + (e.code || 'that data center') + ' itself, so your request ends here. There is no other server behind it.'));
+
+    $('rtt').innerHTML = d.rttMs ? d.rttMs + ' <small>ms</small>' : '—';
+    if (!d.rttMs) $('rtt-n').textContent = 'Not reported for this connection type. See the browser ping.';
+    if (d.fiberFloorMs != null) {
+      $('floor').innerHTML = d.fiberFloorMs + ' <small>ms</small>';
+      $('floor-n').textContent = 'For ' + fmt(d.distanceKm) + ' km in a straight line of fiber, there and back' + (d.rttMs ? ' (yours is ' + (d.rttMs / Math.max(d.fiberFloorMs, 0.1)).toFixed(1) + '× that)' : '');
+    } else { $('floor').textContent = '—'; $('floor-n').textContent = 'Your location could not be estimated.'; }
+    $('proto').textContent = (d.httpProtocol || '?').replace('HTTP/3', 'HTTP/3 (QUIC)') + ' · IPv' + d.ipVersion;
+    $('tls').textContent = d.tlsVersion ? d.tlsVersion + (d.tlsCipher ? ' · ' + d.tlsCipher : '') : '';
+  }
+
+  function ping() {
+    var b = $('again'); b.disabled = true; $('ping').textContent = '…';
+    var times = [], i = 0;
+    (function next() {
+      var t0 = performance.now();
+      fetch('/api/path/ping?n=' + Date.now() + '-' + i, {cache: 'no-store'}).then(function () {
+        times.push(performance.now() - t0); i++;
+        if (i < 11) return next();
+        times = times.slice(1); /* the first one can include setting up the connection */
+        var sorted = times.slice().sort(function (a, b) { return a - b; });
+        var med = sorted[Math.floor(sorted.length / 2)], jit = 0;
+        for (var k = 1; k < times.length; k++) jit += Math.abs(times[k] - times[k - 1]);
+        jit /= (times.length - 1);
+        $('ping').innerHTML = Math.round(sorted[0]) + ' <small>·</small> ' + Math.round(med) + ' <small>·</small> ' + jit.toFixed(1) + ' <small>ms</small>';
+        b.disabled = false;
+      }).catch(function () { $('ping').textContent = 'failed'; b.disabled = false; });
+    })();
+  }
+
+  fetch('/api/path', {cache: 'no-store'}).then(function (r) { return r.json(); }).then(function (d) { render(d); ping(); })
+    .catch(function () { var P = $('path'); P.textContent = ''; P.appendChild(el('li', 'err', 'Could not look up your route. Try refreshing.')); });
+  $('again').addEventListener('click', ping);
+})();
+</script>
+</body>
+</html>

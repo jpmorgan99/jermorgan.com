@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>Jerome Morgan · Journal</title>
+  <link>https://jermorgan.com/journal/</link>
+  <atom:link href="https://jermorgan.com/journal/feed.xml" rel="self" type="application/rss+xml"/>
+  <description>Notes on what I'm building, learning and thinking about.</description>
+  <language>en-us</language>
+  <!-- New entries go at the top. Copy an <item>, change the title, link, guid, date and description. -->
+  <item>
+    <title>Building Divvy</title>
+    <link>https://jermorgan.com/journal/building-divvy</link>
+    <guid>https://jermorgan.com/journal/building-divvy</guid>
+    <pubDate>Mon, 07 Dec 2026 12:00:00 -0500</pubDate>
+    <category>Technical</category>
+    <description>How a murder mystery idea turned into a one-minute number puzzle.</description>
+  </item>
+</channel>
+</rss>
