@@ -166,14 +166,7 @@ async function alpha(request, env, url, ctx) {
 
   if (path === '/alpha/api/me') return json({email: who.email, owner});
 
-  if (path === '/alpha/api/builds') {
-    const list = await env.BUILDS.list({prefix: 'builds/', limit: 1000});
-    const builds = list.objects
-      .filter(o => o.key.length > 'builds/'.length && !o.key.endsWith('/'))
-      .map(o => ({name: o.key.slice('builds/'.length), size: o.size, uploaded: o.uploaded}))
-      .sort((a, b) => new Date(b.uploaded) - new Date(a.uploaded));
-    return json({builds});
-  }
+  if (path === '/alpha/api/builds') return json({builds: await listBuilds(env)});
 
   if (path.startsWith('/alpha/download/')) {
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', {status: 405});
@@ -328,9 +321,10 @@ async function requestsPage(env, url) {
 td,th{border-top:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}th{font-size:13px;color:#555}
 .act{font:inherit;font-size:14px;padding:4px 12px;border-radius:6px;border:1px solid #888;background:#fff;cursor:pointer}
 .ap{background:#2f6bff;border-color:#2f6bff;color:#fff;font-weight:600}.rm{color:#b42318;border-color:#e4a5a0}
-.ok{color:#127a3e;font-weight:600}.note{background:#fff4d6;border:1px solid #f0d58a;padding:8px 12px;border-radius:6px}
+.ok{color:#127a3e;font-weight:600}.announce{background:#f3f6ff;border:1px solid #c9d6ff;border-radius:8px;padding:12px 16px;margin:16px 0}.announce a.go{display:inline-block;margin-top:6px;background:#2f6bff;color:#fff;font-weight:600;text-decoration:none;padding:6px 14px;border-radius:6px}.note{background:#fff4d6;border:1px solid #f0d58a;padding:8px 12px;border-radius:6px}
 #msg{min-height:22px;color:#b42318}h2{margin-top:36px}</style>
 <p><a href="/alpha/">← Tester area</a></p>
+${await announceBlock(env, approved, owner)}
 <h1>Tester requests (${rows.length})</h1>
 ${apiNote ? `<p class="note">${esc(apiNote)}</p>` : ''}
 <p id="msg" role="status"></p>
@@ -429,4 +423,64 @@ async function downloadsSection(env, names, owner) {
 <table><tr><th>Tester</th><th>Name</th><th>Downloads</th><th>Last (UTC)</th><th>Last IP</th><th>Last location</th><th>Builds</th></tr>${summary}</table>
 <h3 style="margin-top:24px">Recent downloads</h3>
 <table><tr><th>When (UTC)</th><th>Tester</th><th>Build</th><th>IP</th><th>Location</th></tr>${recent}</table>`;
+}
+
+/* ---------- builds + release notes ----------
+   builds/<name>.zip is a build; builds/<same name>.txt (or .md) is its release notes. */
+const NOTE_RE = /\.(txt|md)$/i;
+function baseName(n) { return n.replace(/\.[^.]+$/, ''); }
+
+async function listBuilds(env) {
+  const list = await env.BUILDS.list({prefix: 'builds/', limit: 1000});
+  const files = list.objects.filter(o => o.key.length > 'builds/'.length && !o.key.endsWith('/'));
+  const notes = {};
+  files.filter(o => NOTE_RE.test(o.key)).forEach(o => { notes[baseName(o.key.slice(7))] = o.key; });
+  const builds = files.filter(o => !NOTE_RE.test(o.key))
+    .map(o => ({name: o.key.slice(7), size: o.size, uploaded: o.uploaded}))
+    .sort((a, b) => new Date(b.uploaded) - new Date(a.uploaded));
+  await Promise.all(builds.map(async b => {
+    const k = notes[baseName(b.name)];
+    if (!k) return;
+    try { const o = await env.BUILDS.get(k); if (o) b.notes = (await o.text()).slice(0, 20000).trim(); } catch {}
+  }));
+  return builds;
+}
+
+function versionOf(name) {
+  const m = String(name).match(/(\d+(?:\.\d+)+)/);
+  return m ? m[1] : baseName(name);
+}
+
+async function announceBlock(env, approved, owner) {
+  let builds = [];
+  try { builds = await listBuilds(env); } catch {}
+  const latest = builds[0];
+  if (!latest) return '<div class="announce">No builds uploaded yet.</div>';
+  const testers = (approved || []).filter(e => e !== owner);
+  const v = versionOf(latest.name);
+  let notes = latest.notes || '';
+  if (notes.length > 1500) notes = notes.slice(0, 1500).replace(/\s+\S*$/, '') + '\n...(full notes on the tester page)';
+  const body =
+`Hi everyone,
+
+A new Front Office Dynasty alpha build is up: ${v}.
+${notes ? `\nWhat's new:\n${notes}\n` : ''}
+Get it at https://jermorgan.com/alpha (sign in with your email like before), then extract the zip to a new folder and run the game.
+
+Heads up: saves from older builds may not carry over or load in this one.
+
+As always, reply here or write to jer@jermorgan.com with bugs or anything that feels off.
+
+Thanks for testing!
+Jerome`;
+  const link = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(owner) +
+    '&bcc=' + encodeURIComponent(testers.join(',')) +
+    '&su=' + encodeURIComponent(`New Front Office Dynasty build: ${v}`) + '&body=' + encodeURIComponent(body);
+  const up = new Date(latest.uploaded).toISOString().slice(0, 16).replace('T', ' ');
+  return `<div class="announce"><b>Latest build:</b> ${esc(latest.name)} <span style="color:#666">(uploaded ${esc(up)} UTC${latest.notes ? ', has release notes' : ', no release notes'})</span><br>` +
+    (approved === null ? '<span style="color:#666">Tester list unavailable, so announcing is off.</span>'
+      : testers.length
+        ? `<a class="go" href="${esc(link)}" target="_blank" rel="noopener">Announce to ${testers.length} tester${testers.length === 1 ? '' : 's'} →</a> <span style="color:#666;font-size:13px">Opens a Gmail draft to you, with testers in BCC.</span>`
+        : '<span style="color:#666">No approved testers to announce to yet.</span>') +
+    '</div>';
 }

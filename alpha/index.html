@@ -18,10 +18,13 @@
   h1 { margin:0 0 4px; color:#fff; font-size:26px; }
   h2 { font-size:14px; letter-spacing:.06em; margin:26px 0 8px; color:#fff; }
   .small { font-size:14px; color:#9aa6b8; }
-  .build { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:14px 0; border-top:1px solid #222c44; }
+  .build { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; padding:14px 0; border-top:1px solid #222c44; }
   .build b { color:#fff; word-break:break-all; }
   .btn { display:inline-block; padding:10px 18px; background:#4f7cff; color:#fff; font-weight:700; border-radius:6px; text-decoration:none; white-space:nowrap; }
   .btn:hover { background:#6f95ff; }
+  .notes { margin-top:8px; font-size:14px; color:#c9d3e3; }
+  .notes summary { cursor:pointer; color:#8fb4ff; }
+  .notes pre { white-space:pre-wrap; font:inherit; margin:6px 0 0; padding:10px 12px; background:#0d1529; border:1px solid #26304a; border-radius:6px; }
   .latest { font-size:11px; letter-spacing:.1em; background:#1f7a46; color:#fff; padding:2px 7px; border-radius:4px; margin-left:8px; vertical-align:2px; }
   ol { padding-left:20px; } li { margin-bottom:6px; }
   @media (max-width:560px) { .card { padding:20px; } .build { flex-direction:column; align-items:flex-start; } }
@@ -65,6 +68,9 @@
       var n=document.createElement('b');n.textContent=b.name;info.appendChild(n);
       if(i===0){var t=document.createElement('span');t.className='latest';t.textContent='LATEST';info.appendChild(t);}
       var meta=document.createElement('div');meta.className='small';meta.textContent=day(b.uploaded)+' · '+size(b.size);info.appendChild(meta);
+      if(b.notes){var d=document.createElement('details');d.className='notes';if(i===0)d.open=true;
+        var sm=document.createElement('summary');sm.textContent='What\u2019s new';d.appendChild(sm);
+        var pre=document.createElement('pre');pre.textContent=b.notes;d.appendChild(pre);info.appendChild(d);}
       var a=document.createElement('a');a.className='btn';a.href='/alpha/download/'+encodeURIComponent(b.name);a.textContent='Download';
       row.appendChild(info);row.appendChild(a);box.appendChild(row);
     });
