@@ -6,13 +6,13 @@ import {daily, easternKey} from '../divvy-core.js';
      /alpha/...              tester area, behind Cloudflare Access (checked again here)
 */
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
 
     if (path === '/api/divvy/today') return divvyToday(request);
     if (path === '/api/tester-request') return testerRequest(request, env);
-    if (path === '/alpha' || path.startsWith('/alpha/')) return alpha(request, env, url);
+    if (path === '/alpha' || path.startsWith('/alpha/')) return alpha(request, env, url, ctx);
 
     return env.ASSETS.fetch(request);
   }
@@ -148,7 +148,7 @@ async function verifyAccess(request, env) {
 }
 
 /* ---------- /alpha tester area ---------- */
-async function alpha(request, env, url) {
+async function alpha(request, env, url, ctx) {
   const who = await verifyAccess(request, env);
   if (who.error) {
     console.log('alpha denied', who.error, who.detail || '');
@@ -182,6 +182,10 @@ async function alpha(request, env, url) {
     const obj = await env.BUILDS.get('builds/' + name);
     if (!obj) return new Response('Not found', {status: 404});
     console.log('download', name, 'by', who.email);
+    if (request.method === 'GET') {
+      const rec = logDownload(env, request, who.email, name, obj.size);
+      if (ctx && ctx.waitUntil) ctx.waitUntil(rec); else await rec;
+    }
     const safe = name.replace(/["\\]/g, '_');
     return new Response(request.method === 'HEAD' ? null : obj.body, {headers: {
       'content-type': 'application/octet-stream',
@@ -198,7 +202,7 @@ async function alpha(request, env, url) {
   }
   if (path === '/alpha/requests') {
     if (!owner) return new Response('Not found', {status: 404});
-    return requestsPage(env);
+    return requestsPage(env, url);
   }
 
   const res = await env.ASSETS.fetch(request);
@@ -283,7 +287,7 @@ Jerome`;
     '&su=' + encodeURIComponent("You're in: Front Office Dynasty alpha") + '&body=' + encodeURIComponent(body);
 }
 
-async function requestsPage(env) {
+async function requestsPage(env, url) {
   const list = await env.BUILDS.list({prefix: 'requests/', limit: 1000});
   const keys = list.objects.map(o => o.key).sort().reverse().slice(0, 200);
   const rows = (await Promise.all(keys.map(async k => {
@@ -333,6 +337,7 @@ ${apiNote ? `<p class="note">${esc(apiNote)}</p>` : ''}
 <table><tr><th>When (UTC)</th><th>Name</th><th>Email</th><th>Notes</th><th>Country</th><th>Notified</th><th>Access</th></tr>
 ${reqRows || '<tr><td colspan="7">None yet.</td></tr>'}</table>
 ${approved ? `<h2>Approved testers (${approved.length})</h2><table><tr><th>Email</th><th>Name</th><th>Access</th></tr>${testerRows}</table>` : ''}
+${await downloadsSection(env, names, owner)}
 <script>
 document.addEventListener('click', function (e) {
   var b = e.target.closest('button.act'); if (!b) return;
@@ -358,4 +363,70 @@ document.addEventListener('click', function (e) {
 })();
 </script>`;
   return new Response(html, {headers: {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store'}});
+}
+
+/* ---------- download tracking (owner sees it on /alpha/requests) ----------
+   One small record per download in R2 under downloads/. The key includes a
+   10-minute time slot plus who/what, so a browser that fetches the same file
+   several times in a row (retries, split downloads) still counts once. */
+const SLOT_MS = 10 * 60 * 1000;
+
+async function shortHash(text) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(d)].slice(0, 6).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function logDownload(env, request, email, file, size) {
+  try {
+    const now = Date.now();
+    const slot = new Date(Math.floor(now / SLOT_MS) * SLOT_MS).toISOString();
+    const key = `downloads/${slot}--${await shortHash(email + '|' + file)}.json`;
+    const cf = request.cf || {};
+    const rec = {at: new Date(now).toISOString(), email, file, size,
+      ip: request.headers.get('cf-connecting-ip') || '',
+      country: cf.country || '', region: cf.region || '', city: cf.city || ''};
+    await env.BUILDS.put(key, JSON.stringify(rec), {httpMetadata: {contentType: 'application/json'}});
+  } catch (e) {
+    console.log('download log failed', e && e.message);
+  }
+}
+
+function place(r) { return [r.city, r.region, r.country].filter(Boolean).join(', '); }
+function when(iso) { return esc(String(iso).slice(0, 16).replace('T', ' ')); }
+
+async function downloadsSection(env, names, owner) {
+  const keys = [];
+  let cursor;
+  do {
+    const page = await env.BUILDS.list({prefix: 'downloads/', limit: 1000, cursor});
+    page.objects.forEach(o => keys.push(o.key));
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor && keys.length < 5000);
+  keys.sort().reverse();
+  const recs = (await Promise.all(keys.slice(0, 500).map(async k => {
+    const o = await env.BUILDS.get(k);
+    try { return o ? await o.json() : null; } catch { return null; }
+  }))).filter(Boolean);
+
+  if (!recs.length) return '<h2>Downloads (0)</h2><p>No downloads yet.</p>';
+
+  const per = {};
+  recs.forEach(r => {
+    const t = per[r.email] || (per[r.email] = {count: 0, files: new Set(), last: r});
+    t.count++; t.files.add(r.file);
+    if (r.at > t.last.at) t.last = r;
+  });
+  const summary = Object.keys(per).sort((a, b) => per[b].last.at.localeCompare(per[a].last.at)).map(e => {
+    const t = per[e];
+    return `<tr><td>${esc(e)}${e === owner ? ' (you)' : ''}</td><td>${esc(names[e] || '')}</td><td>${t.count}</td>` +
+      `<td>${when(t.last.at)}</td><td>${esc(t.last.ip)}</td><td>${esc(place(t.last))}</td><td>${esc([...t.files].join(', '))}</td></tr>`;
+  }).join('');
+  const recent = recs.slice(0, 50).map(r =>
+    `<tr><td>${when(r.at)}</td><td>${esc(r.email)}</td><td>${esc(r.file)}</td><td>${esc(r.ip)}</td><td>${esc(place(r))}</td></tr>`).join('');
+
+  return `<h2>Downloads (${recs.length}${keys.length > recs.length ? '+' : ''})</h2>
+<p style="color:#666;font-size:13px">Repeat downloads of the same file by the same person within 10 minutes count once.</p>
+<table><tr><th>Tester</th><th>Name</th><th>Downloads</th><th>Last (UTC)</th><th>Last IP</th><th>Last location</th><th>Builds</th></tr>${summary}</table>
+<h3 style="margin-top:24px">Recent downloads</h3>
+<table><tr><th>When (UTC)</th><th>Tester</th><th>Build</th><th>IP</th><th>Location</th></tr>${recent}</table>`;
 }
