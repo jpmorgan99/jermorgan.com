@@ -3,6 +3,7 @@
   "name": "jermorgan-com",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
   "assets": {
     "directory": ".",
     "binding": "ASSETS",

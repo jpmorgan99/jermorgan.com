@@ -88,9 +88,13 @@ async function testerRequest(request, env) {
               `To approve: add ${email} to the Access policy for jermorgan.com/alpha, then reply to let them know.\n` +
               `All requests: https://jermorgan.com/alpha/requests`
       });
+      record.emailed = true;
     } catch (e) {
-      console.log('tester request email failed (request was saved):', e && e.message);
+      record.emailError = String((e && (e.code || e.message)) || e).slice(0, 300);
+      console.log('tester request email failed (request was saved):', record.emailError);
     }
+    /* note on the saved request whether the heads-up email went out */
+    try { await env.BUILDS.put(key, JSON.stringify(record), {httpMetadata: {contentType: 'application/json'}}); } catch {}
   }
   return json({ok: true});
 }
@@ -197,12 +201,13 @@ async function alpha(request, env, url) {
     }));
     const body = rows.filter(Boolean).map(r =>
       `<tr><td>${esc(r.at.slice(0, 16).replace('T', ' '))}</td><td>${esc(r.name)}</td>` +
-      `<td><a href="mailto:${esc(r.email)}">${esc(r.email)}</a></td><td>${esc(r.notes)}</td><td>${esc(r.country)}</td></tr>`).join('');
+      `<td><a href="mailto:${esc(r.email)}">${esc(r.email)}</a></td><td>${esc(r.notes)}</td><td>${esc(r.country)}</td>` +
+      `<td>${r.emailed ? 'sent' : r.emailError ? 'failed: ' + esc(r.emailError) : '-'}</td></tr>`).join('');
     return new Response(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tester requests</title>` +
       `<style>body{font:15px/1.5 system-ui,sans-serif;max-width:960px;margin:30px auto;padding:0 16px}table{border-collapse:collapse;width:100%}` +
       `td,th{border-top:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}th{font-size:13px;color:#555}</style>` +
       `<p><a href="/alpha/">← Tester area</a></p><h1>Tester requests (${rows.filter(Boolean).length})</h1>` +
-      `<table><tr><th>When (UTC)</th><th>Name</th><th>Email</th><th>Notes</th><th>Country</th></tr>${body || '<tr><td colspan="5">None yet.</td></tr>'}</table>`,
+      `<table><tr><th>When (UTC)</th><th>Name</th><th>Email</th><th>Notes</th><th>Country</th><th>Email</th></tr>${body || '<tr><td colspan="6">None yet.</td></tr>'}</table>`,
       {headers: {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store'}});
   }
 
