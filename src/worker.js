@@ -371,19 +371,33 @@ document.querySelectorAll('table').forEach(function (t) {
   });
 });
 /* phones: open drafts in the phone's mail app (Gmail's website handles drafts poorly there) */
-var PHONE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+var UA = navigator.userAgent;
+/* iPhone/iPad, including Safari/Chrome "desktop site" mode (reports as a Mac with a touch screen) */
+var IOS = /iPhone|iPad|iPod/i.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+var PHONE = IOS || /Android/i.test(UA);
 function toMailto(url) {
   try {
     var q = new URL(url).searchParams, out = [];
     if (q.get('bcc')) out.push('bcc=' + encodeURIComponent(q.get('bcc')));
     out.push('subject=' + encodeURIComponent(q.get('su') || ''));
-    out.push('body=' + encodeURIComponent((q.get('body') || '').replace(/\r?\n/g, '\r\n')));
+    out.push('body=' + encodeURIComponent((q.get('body') || '').replace(/\\r?\\n/g, '\\r\\n')));
     return 'mailto:' + encodeURIComponent(q.get('to') || '').replace(/%40/g, '@') + '?' + out.join('&');
   } catch (e) { return url; }
 }
+/* iPhone: open the draft straight in the Gmail app */
+function toGmailApp(url) {
+  try {
+    var q = new URL(url).searchParams, out = [];
+    ['to', 'bcc'].forEach(function (k) { if (q.get(k)) out.push(k + '=' + encodeURIComponent(q.get(k))); });
+    out.push('subject=' + encodeURIComponent(q.get('su') || ''));
+    out.push('body=' + encodeURIComponent((q.get('body') || '').replace(/\\r?\\n/g, '\\r\\n')));
+    return 'googlegmail://co?' + out.join('&');
+  } catch (e) { return url; }
+}
+var CONVERT = IOS ? toGmailApp : toMailto;
 if (PHONE) {
-  document.querySelectorAll('a.mail, .announce a.go').forEach(function (a) { a.href = toMailto(a.href); a.removeAttribute('target'); });
-  document.querySelectorAll('button.ap').forEach(function (b) { b.setAttribute('data-welcome', toMailto(b.getAttribute('data-welcome'))); });
+  document.querySelectorAll('a.mail, .announce a.go').forEach(function (a) { a.href = CONVERT(a.href); a.removeAttribute('target'); });
+  document.querySelectorAll('button.ap').forEach(function (b) { b.setAttribute('data-welcome', CONVERT(b.getAttribute('data-welcome'))); });
 }
 (function () {
   var w = null; try { w = JSON.parse(sessionStorage.getItem('welcome')); sessionStorage.removeItem('welcome'); } catch (e) {}
@@ -519,7 +533,7 @@ Jerome`;
   return `<div class="announce"><b>Latest build:</b> ${esc(latest.name)} <span style="color:#666">(uploaded ${esc(up)} UTC${latest.notes ? ', has release notes' : ', no release notes'})</span><br>` +
     (approved === null ? '<span style="color:#666">Tester list unavailable, so announcing is off.</span>'
       : testers.length
-        ? `<a class="go" href="${esc(link)}" target="_blank" rel="noopener">Announce to ${testers.length} tester${testers.length === 1 ? '' : 's'} →</a> <span style="color:#666;font-size:13px">Opens an email draft to you, with testers in BCC.</span>`
+        ? `<a class="go" href="${esc(link)}" target="_blank" rel="noopener">Announce to ${testers.length} tester${testers.length === 1 ? '' : 's'} →</a> <span style="color:#666;font-size:13px">Opens an email draft to you (Gmail app on iPhone), with testers in BCC.</span>`
         : '<span style="color:#666">No approved testers to announce to yet.</span>') +
     '</div>';
 }
