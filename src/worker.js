@@ -85,8 +85,7 @@ async function testerRequest(request, env) {
         replyTo: {email, name},
         subject: `Tester request: ${name}`,
         text: `New Front Office Dynasty tester request\n\nName: ${name}\nEmail: ${email}\nNotes: ${notes || '(none)'}\nWhen: ${at}\n\n` +
-              `To approve: add ${email} to the Access policy for jermorgan.com/alpha, then reply to let them know.\n` +
-              `All requests: https://jermorgan.com/alpha/requests`
+              `To approve: https://jermorgan.com/alpha/requests (click Approve, then send the welcome email).`
       });
       record.emailed = true;
     } catch (e) {
@@ -193,28 +192,170 @@ async function alpha(request, env, url) {
     }});
   }
 
+  if (path === '/alpha/requests/approve' || path === '/alpha/requests/remove') {
+    if (!owner) return new Response('Not found', {status: 404});
+    return changeTester(request, env, url, path.endsWith('approve'));
+  }
   if (path === '/alpha/requests') {
     if (!owner) return new Response('Not found', {status: 404});
-    const list = await env.BUILDS.list({prefix: 'requests/', limit: 1000});
-    const keys = list.objects.map(o => o.key).sort().reverse().slice(0, 200);
-    const rows = await Promise.all(keys.map(async k => {
-      const o = await env.BUILDS.get(k);
-      try { return o ? await o.json() : null; } catch { return null; }
-    }));
-    const body = rows.filter(Boolean).map(r =>
-      `<tr><td>${esc(r.at.slice(0, 16).replace('T', ' '))}</td><td>${esc(r.name)}</td>` +
-      `<td><a href="mailto:${esc(r.email)}">${esc(r.email)}</a></td><td>${esc(r.notes)}</td><td>${esc(r.country)}</td>` +
-      `<td>${r.emailed ? 'sent' : r.emailError ? 'failed: ' + esc(r.emailError) : '-'}</td></tr>`).join('');
-    return new Response(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tester requests</title>` +
-      `<style>body{font:15px/1.5 system-ui,sans-serif;max-width:960px;margin:30px auto;padding:0 16px}table{border-collapse:collapse;width:100%}` +
-      `td,th{border-top:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}th{font-size:13px;color:#555}</style>` +
-      `<p><a href="/alpha/">← Tester area</a></p><h1>Tester requests (${rows.filter(Boolean).length})</h1>` +
-      `<table><tr><th>When (UTC)</th><th>Name</th><th>Email</th><th>Notes</th><th>Country</th><th>Email</th></tr>${body || '<tr><td colspan="6">None yet.</td></tr>'}</table>`,
-      {headers: {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store'}});
+    return requestsPage(env);
   }
 
   const res = await env.ASSETS.fetch(request);
   const out = new Response(res.body, res);
   out.headers.set('cache-control', 'private, no-store');
   return out;
+}
+
+/* ---------- approving testers (owner only) ----------
+   The Approve button adds the email to the "Alpha testers" Access policy through
+   Cloudflare's API. Needs the CF_API_TOKEN secret (Access: Apps and Policies Write)
+   plus CF_ACCOUNT_ID and ACCESS_POLICY_ID in wrangler.jsonc. */
+const CF_API = 'https://api.cloudflare.com/client/v4';
+/* fields we send back when rewriting the policy (the API replaces the whole thing) */
+const POLICY_FIELDS = ['name', 'decision', 'include', 'exclude', 'require', 'session_duration', 'approval_groups',
+  'approval_required', 'isolation_required', 'purpose_justification_required', 'purpose_justification_prompt',
+  'mfa_config', 'connection_rules'];
+
+function apiReady(env) {
+  return !!(env.CF_API_TOKEN && env.CF_ACCOUNT_ID && env.ACCESS_POLICY_ID && !String(env.CF_ACCOUNT_ID).includes('FILL'));
+}
+async function cfApi(env, method, body) {
+  const r = await fetch(`${CF_API}/accounts/${env.CF_ACCOUNT_ID}/access/policies/${env.ACCESS_POLICY_ID}`, {
+    method, headers: {'authorization': 'Bearer ' + env.CF_API_TOKEN, 'content-type': 'application/json'},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  let d = null;
+  try { d = await r.json(); } catch {}
+  if (!r.ok || !d || !d.success) {
+    const m = d && d.errors && d.errors[0] ? `${d.errors[0].code}: ${d.errors[0].message}` : 'HTTP ' + r.status;
+    throw new Error('Cloudflare API ' + m);
+  }
+  return d.result;
+}
+function policyEmails(policy) {
+  return (policy.include || []).filter(x => x && x.email && x.email.email).map(x => String(x.email.email).toLowerCase());
+}
+
+async function changeTester(request, env, url, add) {
+  if (request.method !== 'POST') return json({ok: false, error: 'Method not allowed'}, 405);
+  /* only accept clicks from our own page */
+  if (request.headers.get('origin') !== url.origin) return json({ok: false, error: 'Bad origin'}, 403);
+  if (!apiReady(env)) return json({ok: false, error: 'Approve buttons are not set up yet (API token missing).'}, 503);
+  let email;
+  try { email = clean((await request.json()).email, 200).toLowerCase(); } catch { return json({ok: false, error: 'Bad request'}, 400); }
+  if (!EMAIL_RE.test(email)) return json({ok: false, error: 'Bad email'}, 400);
+  if (!add && email === String(env.OWNER_EMAIL).toLowerCase()) return json({ok: false, error: "You can't remove yourself."}, 400);
+  try {
+    const policy = await cfApi(env, 'GET');
+    const has = policyEmails(policy).includes(email);
+    if (add === has) return json({ok: true, unchanged: true});
+    const body = {};
+    POLICY_FIELDS.forEach(k => { if (policy[k] !== undefined && policy[k] !== null) body[k] = policy[k]; });
+    body.include = add
+      ? [...(policy.include || []), {email: {email}}]
+      : (policy.include || []).filter(x => !(x && x.email && String(x.email.email).toLowerCase() === email));
+    await cfApi(env, 'PUT', body);
+    console.log(add ? 'approved' : 'removed', email);
+    return json({ok: true});
+  } catch (e) {
+    console.log('policy change failed', e.message);
+    return json({ok: false, error: e.message}, 502);
+  }
+}
+
+function welcomeLink(name, email) {
+  const first = String(name || '').trim().split(/\s+/)[0] || 'there';
+  const body =
+`Hi ${first},
+
+You're approved for the Front Office Dynasty closed alpha. Thanks for helping test it!
+
+1. Go to https://jermorgan.com/alpha
+2. Enter this email address (${email}). You'll get a sign-in code from noreply@notify.cloudflare.com. Check spam if it doesn't show up.
+3. Download the newest build and follow the install steps on that page.
+
+It's an alpha, so expect rough edges. If something is broken, confusing or dull, just reply to this email or write to jer@jermorgan.com.
+
+Thanks,
+Jerome`;
+  return 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(email) +
+    '&su=' + encodeURIComponent("You're in: Front Office Dynasty alpha") + '&body=' + encodeURIComponent(body);
+}
+
+async function requestsPage(env) {
+  const list = await env.BUILDS.list({prefix: 'requests/', limit: 1000});
+  const keys = list.objects.map(o => o.key).sort().reverse().slice(0, 200);
+  const rows = (await Promise.all(keys.map(async k => {
+    const o = await env.BUILDS.get(k);
+    try { return o ? await o.json() : null; } catch { return null; }
+  }))).filter(Boolean);
+
+  let approved = null, apiNote = '';
+  if (!apiReady(env)) apiNote = 'Approve buttons are not set up yet: add the CF_API_TOKEN secret and account ID.';
+  else {
+    try { approved = policyEmails(await cfApi(env, 'GET')); }
+    catch (e) { apiNote = 'Could not read the Alpha testers policy: ' + e.message; }
+  }
+  const owner = String(env.OWNER_EMAIL || '').toLowerCase();
+  const names = {};
+  rows.forEach(r => { if (!names[r.email]) names[r.email] = r.name; });
+
+  function actions(email, name) {
+    if (!approved) return '-';
+    const welcome = `<a class="mail" href="${esc(welcomeLink(name, email))}" target="_blank" rel="noopener">Welcome email</a>`;
+    if (approved.includes(email)) {
+      return `<span class="ok">Approved</span> · ${welcome}` +
+        (email === owner ? '' : ` · <button class="act rm" data-email="${esc(email)}">Remove</button>`);
+    }
+    return `<button class="act ap" data-email="${esc(email)}" data-welcome="${esc(welcomeLink(name, email))}">Approve</button>`;
+  }
+
+  const reqRows = rows.map(r =>
+    `<tr><td>${esc(r.at.slice(0, 16).replace('T', ' '))}</td><td>${esc(r.name)}</td>` +
+    `<td><a href="mailto:${esc(r.email)}">${esc(r.email)}</a></td><td>${esc(r.notes)}</td><td>${esc(r.country)}</td>` +
+    `<td>${r.emailed ? 'sent' : r.emailError ? 'failed: ' + esc(r.emailError) : '-'}</td><td>${actions(r.email, r.name)}</td></tr>`).join('');
+
+  const testerRows = (approved || []).map(e =>
+    `<tr><td>${esc(e)}${e === owner ? ' (you)' : ''}</td><td>${esc(names[e] || '')}</td><td>${actions(e, names[e])}</td></tr>`).join('');
+
+  const html = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tester requests</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;max-width:1000px;margin:30px auto;padding:0 16px}table{border-collapse:collapse;width:100%}
+td,th{border-top:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}th{font-size:13px;color:#555}
+.act{font:inherit;font-size:14px;padding:4px 12px;border-radius:6px;border:1px solid #888;background:#fff;cursor:pointer}
+.ap{background:#2f6bff;border-color:#2f6bff;color:#fff;font-weight:600}.rm{color:#b42318;border-color:#e4a5a0}
+.ok{color:#127a3e;font-weight:600}.note{background:#fff4d6;border:1px solid #f0d58a;padding:8px 12px;border-radius:6px}
+#msg{min-height:22px;color:#b42318}h2{margin-top:36px}</style>
+<p><a href="/alpha/">← Tester area</a></p>
+<h1>Tester requests (${rows.length})</h1>
+${apiNote ? `<p class="note">${esc(apiNote)}</p>` : ''}
+<p id="msg" role="status"></p>
+<table><tr><th>When (UTC)</th><th>Name</th><th>Email</th><th>Notes</th><th>Country</th><th>Notified</th><th>Access</th></tr>
+${reqRows || '<tr><td colspan="7">None yet.</td></tr>'}</table>
+${approved ? `<h2>Approved testers (${approved.length})</h2><table><tr><th>Email</th><th>Name</th><th>Access</th></tr>${testerRows}</table>` : ''}
+<script>
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('button.act'); if (!b) return;
+  var add = b.classList.contains('ap'), email = b.getAttribute('data-email');
+  if (!add && !confirm('Remove ' + email + ' from the testers? They will lose access to the downloads.')) return;
+  b.disabled = true; b.textContent = add ? 'Approving...' : 'Removing...';
+  fetch('/alpha/requests/' + (add ? 'approve' : 'remove'), {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({email: email})})
+    .then(function (r) { return r.json().catch(function () { return {ok: false, error: 'HTTP ' + r.status}; }); })
+    .then(function (r) {
+      if (!r.ok) { document.getElementById('msg').textContent = r.error || 'Something went wrong.'; b.disabled = false; b.textContent = add ? 'Approve' : 'Remove'; return; }
+      if (add) { sessionStorage.setItem('welcome', JSON.stringify({email: email, url: b.getAttribute('data-welcome')})); }
+      location.reload();
+    });
+});
+(function () {
+  var w = null; try { w = JSON.parse(sessionStorage.getItem('welcome')); sessionStorage.removeItem('welcome'); } catch (e) {}
+  if (!w) return;
+  var m = document.getElementById('msg'); m.style.color = '#127a3e';
+  m.innerHTML = '';
+  m.appendChild(document.createTextNode(w.email + ' is approved. '));
+  var a = document.createElement('a'); a.href = w.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Send them the welcome email →';
+  m.appendChild(a);
+})();
+</script>`;
+  return new Response(html, {headers: {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store'}});
 }
