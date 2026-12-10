@@ -16,7 +16,7 @@ export default {
     if (path === '/api/tester-request') return testerRequest(request, env);
     if (path === '/alpha' || path.startsWith('/alpha/')) return alpha(request, env, url, ctx);
 
-    return env.ASSETS.fetch(request);
+    return withNotFound(request, env, await env.ASSETS.fetch(request));
   }
 };
 
@@ -604,4 +604,17 @@ async function packetPath(request) {
     rttMs: rtt,
     httpProtocol: cf.httpProtocol || '', tlsVersion: cf.tlsVersion || '', tlsCipher: cf.tlsCipher || ''
   });
+}
+
+/* Unknown addresses get the site's own 404.html, with a real 404 status.
+   (Done here, not with the assets "404-page" setting: that setting answers
+   unknown paths before this Worker runs, which skips every /api/ route.) */
+async function withNotFound(request, env, res) {
+  if (res.status !== 404) return res;
+  try {
+    const page = await env.ASSETS.fetch(new Request(new URL('/404.html', request.url), {method: 'GET'}));
+    if (page.ok) return new Response(request.method === 'HEAD' ? null : page.body,
+      {status: 404, headers: {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store'}});
+  } catch {}
+  return res;
 }
