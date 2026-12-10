@@ -322,7 +322,20 @@ td,th{border-top:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:t
 .act{font:inherit;font-size:14px;padding:4px 12px;border-radius:6px;border:1px solid #888;background:#fff;cursor:pointer}
 .ap{background:#2f6bff;border-color:#2f6bff;color:#fff;font-weight:600}.rm{color:#b42318;border-color:#e4a5a0}
 .ok{color:#127a3e;font-weight:600}.announce{background:#f3f6ff;border:1px solid #c9d6ff;border-radius:8px;padding:12px 16px;margin:16px 0}.announce a.go{display:inline-block;margin-top:6px;background:#2f6bff;color:#fff;font-weight:600;text-decoration:none;padding:6px 14px;border-radius:6px}.note{background:#fff4d6;border:1px solid #f0d58a;padding:8px 12px;border-radius:6px}
-#msg{min-height:22px;color:#b42318}h2{margin-top:36px}</style>
+#msg{min-height:22px;color:#b42318}h2{margin-top:36px}
+@media (max-width:700px){
+  body{margin:16px auto;font-size:16px}
+  table,tbody,tr,td{display:block;width:100%;box-sizing:border-box}
+  tr:has(th){display:none}
+  tr{border:1px solid #ddd;border-radius:10px;padding:8px 12px;margin:0 0 12px;background:#fff}
+  td{border:0;padding:4px 0;overflow-wrap:anywhere}
+  td[data-label]::before{content:attr(data-label);display:block;font-size:12px;color:#666;text-transform:uppercase;letter-spacing:.04em}
+  td:empty,td.blank{display:none}
+  td[colspan]::before{content:none}
+  .act{min-height:44px;padding:8px 18px;font-size:16px;margin:4px 0}
+  .mail{display:inline-block;padding:8px 0}
+  .announce a.go{display:block;text-align:center;padding:12px;font-size:16px;margin-top:10px}
+}</style>
 <p><a href="/alpha/">← Tester area</a></p>
 ${await announceBlock(env, approved, owner)}
 <h1>Tester requests (${rows.length})</h1>
@@ -346,13 +359,39 @@ document.addEventListener('click', function (e) {
       location.reload();
     });
 });
+/* phones: label each cell with its column name so rows read as cards */
+document.querySelectorAll('table').forEach(function (t) {
+  var heads = Array.prototype.map.call(t.querySelectorAll('th'), function (th) { return th.textContent; });
+  t.querySelectorAll('tr').forEach(function (tr) {
+    Array.prototype.forEach.call(tr.children, function (td, i) {
+      if (td.tagName !== 'TD' || td.hasAttribute('colspan')) return;
+      if (heads[i]) td.setAttribute('data-label', heads[i]);
+      var x = td.textContent.trim(); if (x === '' || x === '-') td.classList.add('blank');
+    });
+  });
+});
+/* phones: open drafts in the phone's mail app (Gmail's website handles drafts poorly there) */
+var PHONE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+function toMailto(url) {
+  try {
+    var q = new URL(url).searchParams, out = [];
+    if (q.get('bcc')) out.push('bcc=' + encodeURIComponent(q.get('bcc')));
+    out.push('subject=' + encodeURIComponent(q.get('su') || ''));
+    out.push('body=' + encodeURIComponent(q.get('body') || ''));
+    return 'mailto:' + encodeURIComponent(q.get('to') || '').replace(/%40/g, '@') + '?' + out.join('&');
+  } catch (e) { return url; }
+}
+if (PHONE) {
+  document.querySelectorAll('a.mail, .announce a.go').forEach(function (a) { a.href = toMailto(a.href); a.removeAttribute('target'); });
+  document.querySelectorAll('button.ap').forEach(function (b) { b.setAttribute('data-welcome', toMailto(b.getAttribute('data-welcome'))); });
+}
 (function () {
   var w = null; try { w = JSON.parse(sessionStorage.getItem('welcome')); sessionStorage.removeItem('welcome'); } catch (e) {}
   if (!w) return;
-  var m = document.getElementById('msg'); m.style.color = '#127a3e';
+  var m = document.getElementById('msg'); m.style.color = '#127a3e'; m.style.fontSize = '16px';
   m.innerHTML = '';
   m.appendChild(document.createTextNode(w.email + ' is approved. '));
-  var a = document.createElement('a'); a.href = w.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Send them the welcome email →';
+  var a = document.createElement('a'); a.href = w.url; if (!PHONE) a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Send them the welcome email →';
   m.appendChild(a);
 })();
 </script>`;
@@ -480,7 +519,7 @@ Jerome`;
   return `<div class="announce"><b>Latest build:</b> ${esc(latest.name)} <span style="color:#666">(uploaded ${esc(up)} UTC${latest.notes ? ', has release notes' : ', no release notes'})</span><br>` +
     (approved === null ? '<span style="color:#666">Tester list unavailable, so announcing is off.</span>'
       : testers.length
-        ? `<a class="go" href="${esc(link)}" target="_blank" rel="noopener">Announce to ${testers.length} tester${testers.length === 1 ? '' : 's'} →</a> <span style="color:#666;font-size:13px">Opens a Gmail draft to you, with testers in BCC.</span>`
+        ? `<a class="go" href="${esc(link)}" target="_blank" rel="noopener">Announce to ${testers.length} tester${testers.length === 1 ? '' : 's'} →</a> <span style="color:#666;font-size:13px">Opens an email draft to you, with testers in BCC.</span>`
         : '<span style="color:#666">No approved testers to announce to yet.</span>') +
     '</div>';
 }
