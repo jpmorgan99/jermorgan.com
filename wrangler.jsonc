@@ -20,8 +20,8 @@
   "vars": {
     "NOTIFY_TO": "jpmorg2783@gmail.com",
     "OWNER_EMAIL": "jpmorg2783@gmail.com",
-    "ACCESS_TEAM_DOMAIN": "FILL_ME.cloudflareaccess.com",
-    "ACCESS_AUD": "FILL_ME"
+    "ACCESS_TEAM_DOMAIN": "still-glitter-b557.cloudflareaccess.com",
+    "ACCESS_AUD": "3fbeb5afffb74375d12a9cc248fd9426770f92a780192cd82d8734e1c3a8e7d0"
   }
   // TURNSTILE_SECRET is a secret: set it in the Cloudflare dashboard, never in this file
 }
