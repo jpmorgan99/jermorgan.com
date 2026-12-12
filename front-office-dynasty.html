@@ -37,7 +37,7 @@
   .shots img:hover { border-color:#6f95ff; }
   .lb { position:fixed; inset:0; z-index:50; background:rgba(4,7,16,.94); display:none; align-items:center; justify-content:center; flex-direction:column; padding:20px; }
   .lb.on { display:flex; }
-  .lb img { width:min(1400px, 94vw); max-height:80vh; height:auto; object-fit:contain; border:1px solid #2c3a63; background:#0d1529; cursor:zoom-out; }
+  .lb img { max-width:94vw; max-height:82vh; width:auto; height:auto; border:1px solid #2c3a63; background:#0d1529; cursor:zoom-out; }
   .lb img.px { image-rendering:pixelated; }
   .lb .cap { margin-top:12px; color:#c9d3e3; font-size:15px; text-align:center; }
   .lb button { position:absolute; background:rgba(22,32,58,.85); color:#fff; border:1px solid #2c3a63; border-radius:50%; width:48px; height:48px; font-size:24px; line-height:1; cursor:pointer; }
@@ -125,9 +125,12 @@
     </div>
 
     <div class="shots">
-      <img src="/fod-shot-1.png" data-full="/fod-shot-1.png" data-px="1" alt="Pixel-art game view: a play on the field with the scoreboard above" tabindex="0">
-      <img src="/fod-shot-2.png" data-full="/fod-shot-2.png" alt="Roster screen" tabindex="0">
-      <img src="/fod-shot-3.png" data-full="/fod-shot-3.png" alt="Scouting screen" tabindex="0">
+      <img src="/fod-gameview-sm.jpg" data-full="/fod-gameview.jpg" alt="Game view: a pick-six in progress, with the score by quarter above the field" tabindex="0">
+      <img src="/fod-home-sm.jpg" data-full="/fod-home.jpg" alt="Franchise home: record, cap room, next game, division and who is hot or not" tabindex="0">
+      <img src="/fod-scouting-sm.jpg" data-full="/fod-scouting.jpg" alt="Scouting the draft class: prospect board, scout reports and a prospect card" tabindex="0" loading="lazy">
+      <img src="/fod-roster-sm.jpg" data-full="/fod-roster.jpg" alt="Roster: every player with ratings, traits and best attributes" tabindex="0" loading="lazy">
+      <img src="/fod-media-sm.jpg" data-full="/fod-media.jpg" alt="Media: league news, the fan social feed, press room questions and power rankings" tabindex="0" loading="lazy">
+      <img src="/fod-title-sm.jpg" data-full="/fod-title.jpg" alt="Title screen with your save ready to continue" tabindex="0" loading="lazy">
     </div>
   </div>
 </div>
